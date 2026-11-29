@@ -1274,6 +1274,10 @@ async function openScanner(getTime, onAdd) {
     if (done) return; done = true; if (navigator.vibrate) navigator.vibrate(40);
     stop(); await handleBarcode(String(code).trim(), time, onAdd);
   };
+  // Camera reads must agree twice before we accept them: a single misread (e.g. 9310060… read as 3310660…)
+  // can still pass the EAN checksum and look like an unknown product.
+  const seen = {};
+  const read = code => { code = String(code).trim(); seen[code] = (seen[code] || 0) + 1; if (seen[code] >= 2) found(code); };
   $('#sclose', el).onclick = stop;
   $('#mgo', el).onclick = () => { const c = $('#manual', el).value.replace(/\D/g, ''); if (c.length >= 6) found(c); else toast('Enter the full barcode'); };
   try {
@@ -1282,14 +1286,14 @@ async function openScanner(getTime, onAdd) {
       const det = new BarcodeDetector({formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'].filter(f => fmts.includes(f))});
       scanStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}}});
       video.srcObject = scanStream; await video.play();
-      const tick = async () => { if (done || !scanStream) return; try { const r = await det.detect(video); if (r[0]) return found(r[0].rawValue); } catch (e) {} scanLoop = requestAnimationFrame(tick); };
+      const tick = async () => { if (done || !scanStream) return; try { const r = await det.detect(video); if (r[0]) read(r[0].rawValue); } catch (e) {} scanLoop = requestAnimationFrame(tick); };
       tick();
     } else {
       msg.textContent = 'Starting camera…';
       await loadScript('https://unpkg.com/@zxing/library@0.20.0/umd/index.min.js');
       const hints = new Map(); hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E]);
       zxReader = new ZXing.BrowserMultiFormatReader(hints, 300);
-      await zxReader.decodeFromConstraints({video: {facingMode: 'environment'}}, video, (res) => { if (res) found(res.getText()); });
+      await zxReader.decodeFromConstraints({video: {facingMode: 'environment'}}, video, (res) => { if (res) read(res.getText()); });
       msg.textContent = 'Point the camera at a barcode';
     }
   } catch (e) {
