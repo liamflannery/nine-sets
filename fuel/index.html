@@ -1542,10 +1542,18 @@ function importInbox(rows) {
   S.inboxSig = S.inboxSig || {};
   const sigEntry = e => [e.date, e.time, e.name, e.kcal, e.p, e.f, e.c, e.label || ''].join('|');
   const sigOf = x => sigEntry({date: x.date, time: /^\d{1,2}:\d{2}/.test(x.time) ? String(x.time).padStart(5, '0').slice(0, 5) : '12:00', name: String(x.name || 'Added by Claude').slice(0, 80), kcal: +x.kcal, p: +x.p || 0, f: +x.f || 0, c: +x.c || 0, label: String(x.label || '')});
-  let updated = 0;
+  let updated = 0, deleted = 0;
   rows.forEach(x => {
     const id = 'in-' + String(x.id || '').trim();
     if (id === 'in-') return;
+    // Delete command: food "DELETE", amount label = the entry_id to remove (from the Entries tab).
+    if (/^delete$/i.test(String(x.name || '').trim())) {
+      if (S.inboxDone.includes(id)) return;
+      S.inboxDone.push(id);
+      const t = String(x.label || '').trim(), i = t ? S.entries.findIndex(e => e.id === t || e.id === 'in-' + t) : -1;
+      if (i >= 0) { const d = S.entries[i].date; S.entries.splice(i, 1); dirty(d); deleted++; } else save();
+      return;
+    }
     if (S.inboxDone.includes(id) || S.entries.some(e => e.id === id)) {
       // A corrected row in the Sheet updates the entry, unless it was edited in the app since.
       const sig = sigOf(x), e = S.entries.find(e => e.id === id);
@@ -1567,7 +1575,7 @@ function importInbox(rows) {
     if (x.sodium !== '' && x.sodium != null) rec.sodium = +x.sodium;
     S.entries.push(rec); S.inboxDone.push(id); added.push(rec); S.inboxSig[id] = sigEntry(rec);
   });
-  if (updated && !added.length) { save(); if (!stack.length) render(); toast(updated === 1 ? 'Claude updated an entry' : `Claude updated ${updated} entries`); }
+  if ((updated || deleted) && !added.length) { save(); if (!stack.length) render(); toast(deleted ? (deleted === 1 ? 'Claude removed an entry' : `Claude removed ${deleted} entries`) : updated === 1 ? 'Claude updated an entry' : `Claude updated ${updated} entries`); }
   if (!added.length) return;
   [...new Set(added.map(e => e.date))].forEach(d => dirty(d));
   if (!stack.length) render();
