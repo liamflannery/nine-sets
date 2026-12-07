@@ -201,14 +201,14 @@ const EXLIB = {
   front:{name:'Front Squat',bar:20}, cgbench:{name:'Close Grip Bench Press',bar:20},
   hack:{name:'Hack Squat',bar:0}, pendulum:{name:'Pendulum Squat',bar:0}, belt:{name:'Belt Squat',bar:0}, legpress:{name:'Leg Press',bar:0},
   trapbar:{name:'Trap Bar Deadlift',bar:25}, rdl:{name:'Romanian Deadlift',bar:20}, dbrdl:{name:'Dumbbell RDL'},
-  pullup:{name:'Pull Ups',bw:1}, chinup:{name:'Chin Ups',bw:1}, dips:{name:'Dips',bw:1},
+  pullup:{name:'Pull Ups',bw:1}, apullup:{name:'Assisted Pull Up',assist:1}, chinup:{name:'Chin Ups',bw:1}, dips:{name:'Dips',bw:1},
   inclinedb:{name:'Incline Dumbbell Press'}, csrow:{name:'Chest Supported Row'}, pulldown:{name:'Lat Pulldown'},
   yraise:{name:'Prone Y Raise'}, pushdown:{name:'Tricep Pushdown'}, sacrow:{name:'Single Arm Cable Row'},
   latraise:{name:'Cable Lateral Raise'}, facepull:{name:'Face Pull'}, dbrow:{name:'Dumbbell Row'},
   curl:{name:'Bicep Curl'}, legext:{name:'Leg Extension'}, calf:{name:'Calf Raise'}, hamcurl:{name:'Lying Hamstring Curl'},
   bss:{name:'Bulgarian Split Squat'}, crunch:{name:'Kneeling Cable Crunch'}, legraise:{name:'Hanging Leg Raise',bw:1},
 };
-const TM_ORDER = ['bench','squat','deadlift','ohp','hack','pendulum','belt','legpress','trapbar'];
+const TM_ORDER = ['bench','apullup','squat','deadlift','ohp','hack','pendulum','belt','legpress','trapbar'];
 const t1 = (ex,scheme) => ({tier:1,ex,tm:ex,scheme});
 const t2 = (ex,tm,scheme) => ({tier:2,ex,tm,scheme});
 const a = (ex,sets,reps) => ({ex,sets,reps});
@@ -229,7 +229,7 @@ function variantTemplates(){
     n6d:{name:'6 Day (Deadlift)',days:[c(D.bOhp),c(D.dlFront),c(D.ohpInc),c(D.sqSumo),c(D.bCg),{...c(D.dlFront),noDrive:1}]},
     plan3:{name:'3 Day (my plan)',days:[
       {main:[t1('bench','plan6')],acc:[a('inclinedb',3,'8-10'),a('csrow',3,'8-10'),a('pulldown',3,'10-12'),a('yraise',2,'12'),a('pushdown',2,'12-15')]},
-      {main:[a3('pullup',5,'5'),t2('cgbench','bench','plan3x8')],acc:[a('sacrow',3,'10'),a('latraise',3,'12-15'),a('facepull',3,'15'),a('legext',2,'12'),a('calf',3,'12')]},
+      {main:[t1('apullup','plan6'),t2('cgbench','bench','plan3x8')],acc:[a('sacrow',3,'10'),a('latraise',3,'12-15'),a('facepull',3,'15'),a('legext',2,'12'),a('calf',3,'12')]},
       {main:[t1('hack','plan6'),a3('trapbar',3,'5')],acc:[a('hamcurl',3,'10'),a('bss',2,'8'),a('crunch',3,'12')]},
     ]},
   };
@@ -256,6 +256,38 @@ function load(){
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast('Could not save. Storage full?'); } }
 S = load();
+/* One-off program updates for phones that already have the program saved. */
+(function migrate(){
+  S.migr = S.migr || {};
+  if (!S.migr.apull1){
+    if (!S.ex.apullup) S.ex.apullup = clone(EXLIB.apullup);
+    const p = S.variants.plan3, d = p && p.days[1];
+    if (d){
+      d.main = d.main.filter(m => m.ex !== 'pullup');
+      if (!d.main.some(m => m.ex === 'apullup')) d.main.unshift(t1('apullup','plan6'));
+    }
+    if (!(S.tm.apullup > 0)) setTM('apullup', 77.5, 'starting estimate (3 reps at ~80 kg)');
+    const w = S.workouts[1];
+    if (w && !w.entries.some(e => e.sets.some(x => x.done))) delete S.workouts[1];
+    S.migr.apull1 = 1; save();
+  }
+})();
+/* Bodyweight for assisted lifts: newest of this app's bodyweight log and coach.json (Claude updates it weekly from Fuel's trend weight). */
+function currentBw(){
+  const c = S.bw.map(b => ({date:b.date, kg:+b.kg}));
+  if (S.coach && S.coach.bodyweight) c.push({date:S.coach.date || '', kg:+S.coach.bodyweight});
+  const v = c.filter(x => x.kg > 0).sort((a,b) => String(b.date).localeCompare(String(a.date)));
+  return v[0] || {kg:80, date:null};
+}
+async function loadCoach(){
+  try { const r = await fetch('coach.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return; const c = await r.json(); if (JSON.stringify(c) !== JSON.stringify(S.coach)) { S.coach = c; save(); render(); } } catch(e){}
+}
+function assistNote(load){
+  const bw = currentBw(); if (!(load > 0)) return '';
+  const r = S.settings.round || 2.5; const as = Math.round((bw.kg - load) / r) * r;
+  const src = 'bodyweight ' + fmt(bw.kg) + (bw.date ? '' : ' (estimate, log a weigh-in)');
+  return (as > 0 ? 'Assistance ' + fmt(as) + ' kg' : as < 0 ? 'Add ' + fmt(-as) + ' kg' : 'No assistance') + ' · ' + src;
+}
 
 /* ================= Helpers ================= */
 const $ = s => document.querySelector(s);
@@ -514,7 +546,7 @@ PAGES.workout = (day) => {
       <button class="ic" data-a="exOpts" data-e="${ei}" aria-label="Exercise Options">${icon('more')}</button></div>`;
     shown.forEach(si => {
       const s = e.sets[si];
-      const pl = plateString(+s.w, e.ex);
+      const pl = (S.ex[e.ex]||{}).assist ? assistNote(+s.w) : plateString(+s.w, e.ex);
       h += `<div class="setwrap">${isMain && s.pct ? `<div class="pctl">Set ${si+1} · ${Math.round(s.pct*100)}%${s.drive?' · sets next TM':''}</div>` : `<div class="pctl">Set ${si+1}</div>`}
         <div class="setrow">${s.amrap ? icon('star','am') : '<span style="width:17px"></span>'}
         <div class="lhs"><input type="number" inputmode="numeric" data-in="reps" data-e="${ei}" data-s="${si}" value="${s.reps !== '' ? s.reps : (s.amrap ? '' : s.target)}" placeholder="${s.target}${s.amrap?'+':''}" aria-label="Reps"><span class="x"> x </span><input class="wt" type="number" inputmode="decimal" step="0.5" data-in="w" data-e="${ei}" data-s="${si}" value="${s.w}" placeholder="Weight" aria-label="Weight"><span class="u">Kg</span></div>
@@ -1005,7 +1037,7 @@ document.addEventListener('change', e => {
 /* ================= Boot ================= */
 try { history.replaceState({d:1}, ''); } catch(e){}
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
-render(); requestWake(); flushSync();
+render(); requestWake(); flushSync(); loadCoach();
 </script>
 </body>
 </html>
