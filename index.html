@@ -205,7 +205,7 @@ const EXLIB = {
   inclinedb:{name:'Incline Dumbbell Press'}, csrow:{name:'Chest Supported Row'}, pulldown:{name:'Lat Pulldown'},
   yraise:{name:'Prone Y Raise'}, pushdown:{name:'Tricep Pushdown'}, sacrow:{name:'Single Arm Cable Row'},
   latraise:{name:'Cable Lateral Raise'}, facepull:{name:'Face Pull'}, dbrow:{name:'Dumbbell Row'},
-  curl:{name:'Bicep Curl'}, legext:{name:'Leg Extension'}, calf:{name:'Calf Raise'}, hamcurl:{name:'Lying Hamstring Curl'},
+  curl:{name:'Bicep Curl'}, cablecurl:{name:'Cable Curl'}, hammercurl:{name:'Hammer Curl'}, legext:{name:'Leg Extension'}, calf:{name:'Calf Raise'}, hamcurl:{name:'Lying Hamstring Curl'},
   bss:{name:'Bulgarian Split Squat'}, crunch:{name:'Kneeling Cable Crunch'}, legraise:{name:'Hanging Leg Raise',bw:1},
 };
 const TM_ORDER = ['bench','apullup','squat','deadlift','ohp','hack','pendulum','belt','legpress','trapbar'];
@@ -228,8 +228,8 @@ function variantTemplates(){
     n6s:{name:'6 Day (Squat)',days:[c(D.bOhp),c(D.sqSumo),c(D.ohpInc),c(D.dlFront),c(D.bCg),{...c(D.sqSumo),noDrive:1}]},
     n6d:{name:'6 Day (Deadlift)',days:[c(D.bOhp),c(D.dlFront),c(D.ohpInc),c(D.sqSumo),c(D.bCg),{...c(D.dlFront),noDrive:1}]},
     plan3:{name:'3 Day (my plan)',days:[
-      {main:[t1('bench','plan6')],acc:[a('inclinedb',3,'8-10'),a('csrow',3,'8-10'),a('pulldown',3,'10-12'),a('yraise',2,'12'),a('pushdown',2,'12-15')]},
-      {main:[t1('apullup','plan6'),t2('cgbench','bench','plan3x8')],acc:[a('sacrow',3,'10'),a('latraise',3,'12-15'),a('facepull',3,'15'),a('legext',2,'12'),a('calf',3,'12')]},
+      {main:[t1('bench','plan6')],acc:[a('inclinedb',3,'8-10'),a('csrow',3,'8-10'),a('pulldown',3,'10-12'),a('yraise',2,'12'),a('pushdown',2,'12-15'),a('hammercurl',3,'10-12')]},
+      {main:[t1('apullup','plan6'),t2('cgbench','bench','plan3x8')],acc:[a('sacrow',3,'10'),a('latraise',3,'12-15'),a('facepull',3,'15'),a('cablecurl',3,'10-12'),a('legext',2,'12'),a('calf',3,'12')]},
       {main:[t1('hack','plan6'),a3('trapbar',3,'5')],acc:[a('hamcurl',3,'10'),a('bss',2,'8'),a('crunch',3,'12')]},
     ]},
   };
@@ -270,6 +270,15 @@ S = load();
     const w = S.workouts[1];
     if (w && !w.entries.some(e => e.sets.some(x => x.done))) delete S.workouts[1];
     S.migr.apull1 = 1; save();
+  }
+  if (!S.migr.curls1){
+    for (const k of ['cablecurl','hammercurl']) if (!S.ex[k]) S.ex[k] = clone(EXLIB[k]);
+    const p = S.variants.plan3;
+    const add = (di, ex, after) => { const d = p && p.days[di]; if (!d || d.acc.some(x => x.ex === ex)) return;
+      const i = d.acc.findIndex(x => x.ex === after); d.acc.splice(i < 0 ? d.acc.length : i + 1, 0, a(ex,3,'10-12')); };
+    add(0, 'hammercurl', 'pushdown'); add(1, 'cablecurl', 'facepull');
+    for (const di of [0,1]) { const w = S.workouts[di]; if (w && !w.entries.some(e => e.sets.some(x => x.done))) delete S.workouts[di]; }
+    S.migr.curls1 = 1; save();
   }
 })();
 /* Bodyweight for assisted lifts: newest of this app's bodyweight log and coach.json (Claude updates it weekly from Fuel's trend weight). */
