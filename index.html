@@ -280,6 +280,20 @@ S = load();
     for (const di of [0,1]) { const w = S.workouts[di]; if (w && !w.entries.some(e => e.sets.some(x => x.done))) delete S.workouts[di]; }
     S.migr.curls1 = 1; save();
   }
+  if (!S.migr.curls2){
+    /* Same change for a program saved under another name: find Upper A/B by their main lifts. */
+    for (const k in S.variants){ const v = S.variants[k]; if (!v || !v.days) continue;
+      for (const [di, d] of v.days.entries()){ if (!d.acc) continue;
+        const has = ex => d.main.some(m => m.ex === ex);
+        const put = (ex, after) => { if (d.acc.some(x => x.ex === ex)) return; if (!S.ex[ex]) S.ex[ex] = clone(EXLIB[ex]);
+          const i = d.acc.findIndex(x => x.ex === after); d.acc.splice(i < 0 ? d.acc.length : i + 1, 0, a(ex,3,'10-12'));
+          const w = S.workouts[di]; if (k === S.variant && w && !w.entries.some(e => e.sets.some(x => x.done))) delete S.workouts[di]; };
+        if (has('apullup')) put('cablecurl', 'facepull');
+        else if (has('bench') && d.acc.some(x => x.ex === 'pushdown')) put('hammercurl', 'pushdown');
+      }
+    }
+    S.migr.curls2 = 1; save();
+  }
 })();
 /* Bodyweight for assisted lifts: newest of this app's bodyweight log and coach.json (Claude updates it weekly from Fuel's trend weight). */
 function currentBw(){
