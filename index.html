@@ -199,13 +199,13 @@ const EXLIB = {
   bench:{name:'Bench Press',bar:20}, squat:{name:'Back Squat',bar:20}, deadlift:{name:'Deadlift',bar:20},
   ohp:{name:'Overhead Press',bar:20}, sumo:{name:'Sumo Deadlift',bar:20}, incline:{name:'Incline Bench Press',bar:20},
   front:{name:'Front Squat',bar:20}, cgbench:{name:'Close Grip Bench Press',bar:20},
-  hack:{name:'Hack Squat',bar:0}, pendulum:{name:'Pendulum Squat',bar:0}, belt:{name:'Belt Squat',bar:0}, legpress:{name:'Leg Press',bar:0},
+  hack:{name:'Hack Squat',bar:20}, pendulum:{name:'Pendulum Squat',bar:0}, belt:{name:'Belt Squat',bar:0}, legpress:{name:'Leg Press',bar:0},
   trapbar:{name:'Trap Bar Deadlift',bar:25}, rdl:{name:'Romanian Deadlift',bar:20}, dbrdl:{name:'Dumbbell RDL'},
   pullup:{name:'Pull Ups',bw:1}, apullup:{name:'Assisted Pull Up',assist:1}, chinup:{name:'Chin Ups',bw:1}, dips:{name:'Dips',bw:1},
   inclinedb:{name:'Incline Dumbbell Press'}, csrow:{name:'Chest Supported Row'}, pulldown:{name:'Lat Pulldown'},
   yraise:{name:'Prone Y Raise'}, pushdown:{name:'Tricep Pushdown'}, sacrow:{name:'Single Arm Cable Row'},
   latraise:{name:'Cable Lateral Raise'}, facepull:{name:'Face Pull'}, dbrow:{name:'Dumbbell Row'},
-  curl:{name:'Bicep Curl'}, cablecurl:{name:'Cable Curl'}, hammercurl:{name:'Hammer Curl'}, legext:{name:'Leg Extension'}, calf:{name:'Calf Raise'}, hamcurl:{name:'Lying Hamstring Curl'},
+  curl:{name:'Bicep Curl'}, cablecurl:{name:'Cable Curl'}, mlatraise:{name:'Lateral Raise Machine'}, farmer:{name:'Farmer Carry (metres)'}, hammercurl:{name:'Hammer Curl'}, legext:{name:'Leg Extension'}, calf:{name:'Calf Raise'}, hamcurl:{name:'Lying Hamstring Curl'},
   bss:{name:'Bulgarian Split Squat'}, crunch:{name:'Kneeling Cable Crunch'}, legraise:{name:'Hanging Leg Raise',bw:1},
 };
 const TM_ORDER = ['bench','apullup','squat','deadlift','ohp','hack','pendulum','belt','legpress','trapbar'];
@@ -229,8 +229,8 @@ function variantTemplates(){
     n6d:{name:'6 Day (Deadlift)',days:[c(D.bOhp),c(D.dlFront),c(D.ohpInc),c(D.sqSumo),c(D.bCg),{...c(D.dlFront),noDrive:1}]},
     plan3:{name:'3 Day (my plan)',days:[
       {main:[t1('bench','plan6')],acc:[a('inclinedb',3,'8-10'),a('csrow',3,'8-10'),a('pulldown',3,'10-12'),a('yraise',2,'12'),a('pushdown',2,'12-15'),a('hammercurl',3,'10-12')]},
-      {main:[t1('apullup','plan6'),t2('cgbench','bench','plan3x8')],acc:[a('sacrow',3,'10'),a('latraise',3,'12-15'),a('facepull',3,'15'),a('cablecurl',3,'10-12'),a('legext',2,'12'),a('calf',3,'12')]},
-      {main:[t1('hack','plan6'),a3('trapbar',3,'5')],acc:[a('hamcurl',3,'10'),a('bss',2,'8'),a('crunch',3,'12')]},
+      {main:[t1('apullup','plan6'),t2('cgbench','bench','plan3x8')],acc:[a('sacrow',3,'10'),a('mlatraise',3,'12-15'),a('facepull',3,'15'),a('cablecurl',3,'10-12'),a('legext',2,'12'),a('calf',3,'12')]},
+      {main:[a3('deadlift',3,'5'),t1('hack','plan6')],acc:[a('hamcurl',3,'10'),a('bss',2,'8'),a('crunch',3,'12'),a('farmer',3,'30-40')]},
     ]},
   };
 }
@@ -294,6 +294,22 @@ S = load();
     }
     S.migr.curls2 = 1; save();
   }
+  if (!S.migr.prog1212){
+    /* 12 Dec: Lower opens with a light conventional deadlift (replaces trap bar) and ends with farmer carries; Upper B uses the lateral raise machine. */
+    for (const k of ['deadlift','mlatraise','farmer']) if (!S.ex[k]) S.ex[k] = clone(EXLIB[k]);
+    for (const k in S.variants){ const v = S.variants[k]; if (!v || !v.days) continue;
+      for (const [di, d] of v.days.entries()){ if (!d.acc) continue; let changed = false;
+        if (d.main.some(m => m.ex === 'hack' && m.tier === 1)){
+          d.main = d.main.filter(m => m.ex !== 'trapbar' && m.ex !== 'deadlift'); d.main.unshift(a3('deadlift',3,'5'));
+          if (!d.acc.some(x => x.ex === 'farmer')) d.acc.push(a('farmer',3,'30-40')); changed = true;
+        }
+        if (d.main.some(m => m.ex === 'apullup')){ for (const x of d.acc) if (x.ex === 'latraise'){ x.ex = 'mlatraise'; changed = true; } }
+        const w = S.workouts[di]; if (changed && k === S.variant && w && !w.entries.some(e => e.sets.some(x => x.done))) delete S.workouts[di];
+      }
+    }
+    if (S.ex.hack && !(S.ex.hack.bar > 0)) S.ex.hack.bar = 20; /* Liam's hack squat weights include the 20 kg sled */
+    S.migr.prog1212 = 1; save();
+  }
 })();
 /* Bodyweight for assisted lifts: newest of this app's bodyweight log and coach.json (Claude updates it weekly from Fuel's trend weight). */
 function currentBw(){
@@ -302,6 +318,15 @@ function currentBw(){
   const v = c.filter(x => x.kg > 0).sort((a,b) => String(b.date).localeCompare(String(a.date)));
   return v[0] || {kg:80, date:null};
 }
+const APP_VERSION = '2026-12-12b';
+/* Reload when a newer version is published (checked on open and whenever the app comes back to the front). App data lives in localStorage, so a reload is safe. */
+async function checkUpdate(){
+  try { const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return; const v = (await r.json()).v;
+    if (v && v !== APP_VERSION && sessionStorage.getItem('ns-reloaded') !== v){ sessionStorage.setItem('ns-reloaded', v);
+      try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch(e){}
+      location.reload(); } } catch(e){}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkUpdate(); loadCoach(); } });
 async function loadCoach(){
   try { const r = await fetch('coach.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return; const c = await r.json(); if (JSON.stringify(c) !== JSON.stringify(S.coach)) { S.coach = c; save(); render(); } } catch(e){}
 }
@@ -1060,7 +1085,7 @@ document.addEventListener('change', e => {
 /* ================= Boot ================= */
 try { history.replaceState({d:1}, ''); } catch(e){}
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
-render(); requestWake(); flushSync(); loadCoach();
+render(); requestWake(); flushSync(); loadCoach(); checkUpdate();
 </script>
 </body>
 </html>
