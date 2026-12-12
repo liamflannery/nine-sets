@@ -30,6 +30,13 @@ function doPost(e) {
     replaceTab(ss.getSheetByName('Training Maxes'), data.tms);
     replaceTab(ss.getSheetByName('Bodyweight'), data.bw);
 
+    // Week view: this week and next as the app has them arranged (date, day, session, kind, status, note).
+    if (data.week) {
+      var wk = ss.getSheetByName('Week');
+      if (!wk) { wk = ss.insertSheet('Week'); wk.getRange(1, 1, 1, 6).setValues([['date', 'day', 'session', 'kind', 'status', 'note']]).setFontWeight('bold'); wk.setFrozenRows(1); wk.getRange('A:A').setNumberFormat('@'); }
+      replaceTab(wk, data.week);
+    }
+
     return ContentService.createTextOutput(JSON.stringify({ok: true}));
   } finally {
     lock.releaseLock();
