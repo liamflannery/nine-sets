@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 from workout_dsl import WorkoutError, build_workout
+import runs_feed
 
 TZ = ZoneInfo("Australia/Sydney")
 RUN_TYPES = {"running", "trail_running", "treadmill_running", "track_running",
@@ -285,6 +286,13 @@ def main() -> int:
                          "status": {"last_sync": now_str(), "last_error": "",
                                     "runs_in_window": f"{len(runs)} runs in the last {lookback} days"}})
         log(f"Done: {len(runs)} runs, {len(plan_updates)} plan updates.")
+        # runs.json feeds the Nine Sets week view (planned runs, ticked when a run shows up).
+        latest = {(u["date"], u["name"]): u["status"] for u in plan_updates}
+        merged = [{**p, "status": latest.get((p["date"], p["name"]), p["status"])} for p in plan]
+        feed = runs_feed.build(merged, runs, today, datetime.now(TZ).isoformat(timespec="minutes"), lookback)
+        path = Path(os.getenv("RUNS_JSON") or Path(__file__).resolve().parent.parent / "runs.json")
+        if not DRY and runs_feed.write(path, feed):
+            log(f"Wrote {path.name}: {len(feed['runs'])} runs.")
         return 0
     except BaseException as e:
         msg = str(e) if isinstance(e, SystemExit) else f"{type(e).__name__}: {e}"

@@ -63,3 +63,10 @@ With both pace and HR on a step, pace is the main target and HR the second (newe
 ```
 cd garmin && python -m unittest test_workout_dsl
 ```
+
+## Nine Sets week view (runs.json, week.json)
+
+- Each sync writes `runs.json` at the repo root (planned runs from the Plan tab within three weeks of today, `done: true` once Garmin has a run that day, plus unplanned runs) and the workflow commits it. Only date, name, notes, km, time and pace go in, since the repo is public. The Nine Sets home screen reads it and ticks runs off. Liam can also tick a run by hand in the app.
+- `week.json` is Claude's way to rearrange lifting sessions: `lifts` maps "Upper A" / "Upper B" / "Lower" (or "1"-"3") to a date. Bump `updated` on every edit; the app applies each new value once, and Liam's own drags win after that. Add `"week": N` to aim it at program week N. `extras` are fixed items: `{"weekday": "Wed", "name": "Basketball"}` repeats weekly, `{"date": "YYYY-MM-DD", ...}` is one-off.
+- To move a run, edit its Plan row date and run the sync, so the watch and `runs.json` both move.
+- The app also posts its arranged week to the Nine Sets log Sheet's `Week` tab once the updated `sheet-sync.gs` is redeployed.

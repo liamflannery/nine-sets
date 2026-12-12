@@ -1,0 +1,20 @@
+{
+ "updated": "2026-12-12T16:20+11:00",
+ "runs": [
+  {
+   "date": "2026-12-08",
+   "name": "Easy 5km",
+   "notes": "Planned ~4:50pm. Easy 5km. Keep HR under 150.",
+   "done": true,
+   "km": 5.11,
+   "time": "43:42",
+   "pace": "8:33"
+  },
+  {
+   "date": "2026-12-13",
+   "name": "Easy 40 min (after Lower)",
+   "notes": "Sunday, straight after Lower. Easy 40 min total, HR under 150. Cut it short if legs are cooked.",
+   "done": false
+  }
+ ]
+}

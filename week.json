@@ -1,0 +1,14 @@
+{
+ "_how": "Claude edits this to rearrange Nine Sets lifting sessions. lifts maps a session (\"Upper A\", \"Upper B\", \"Lower\" or day number \"1\"-\"3\") to a date. Change \"updated\" every edit: the app applies each new value once, then Liam's own moves win. Optional \"week\" = program week number it is for (otherwise it applies to the current one). extras are fixed items shown on the week (no tick). An extra with \"weekday\": \"Wed\" instead of a date repeats every week.",
+ "updated": "2026-12-12T16:20+11:00",
+ "lifts": {
+  "Lower": "2026-12-13"
+ },
+ "extras": [
+  {
+   "weekday": "Wed",
+   "name": "Basketball",
+   "notes": "Evening"
+  }
+ ]
+}

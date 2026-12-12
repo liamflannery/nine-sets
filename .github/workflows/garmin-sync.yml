@@ -14,7 +14,7 @@ on:
         type: boolean
         default: false
 permissions:
-  contents: read
+  contents: write  # commits runs.json for the Nine Sets week view
 concurrency:
   group: garmin-sync
   cancel-in-progress: false
@@ -49,6 +49,15 @@ jobs:
           LOOKBACK_DAYS: ${{ inputs.lookback_days || '14' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
         run: python garmin_sync.py
+      - name: Commit runs.json
+        if: success() && !inputs.dry_run
+        run: |
+          git add runs.json 2>/dev/null || exit 0
+          if git diff --cached --quiet; then echo "runs.json unchanged"; exit 0; fi
+          git config user.name "garmin-sync-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Garmin sync: update runs.json"
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done
       - name: Save Garmin session
         if: always() && hashFiles('.garmin/tokens.enc') != ''
         uses: actions/cache/save@v4
