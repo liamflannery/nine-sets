@@ -367,7 +367,7 @@ function currentBw(){
   const v = c.filter(x => x.kg > 0).sort((a,b) => String(b.date).localeCompare(String(a.date)));
   return v[0] || {kg:80, date:null};
 }
-const APP_VERSION = '2026-12-14c';
+const APP_VERSION = '2026-12-14d';
 /* Reload when a newer version is published (checked on open and whenever the app comes back to the front). App data lives in localStorage, so a reload is safe. */
 async function checkUpdate(){
   try { const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return; const v = (await r.json()).v;
@@ -879,7 +879,8 @@ function completeSet(w, ei, si, fromNotif){
   s.done = true; s.reps = +s.reps; s.at = new Date().toISOString();
   liftDoneToday(w.dayIdx);
   syncHistory(w); const fin = checkComplete(w); save();
-  if (!fin && S.settings.autoTimer && e.timer) startTimer(w.dayIdx, ei, S.settings.restSecs, si);
+  if (!fin && S.settings.autoTimer && e.timer && e.sets.some(x => !x.done)) startTimer(w.dayIdx, ei, S.settings.restSecs, si);
+  else if (!e.sets.some(x => !x.done)) { delete S.timers[tkey(w.dayIdx, ei)]; save(); }
   if (!fromNotif) render();
   return true;
 }
