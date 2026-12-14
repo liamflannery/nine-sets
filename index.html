@@ -46,9 +46,6 @@ svg.i{width:24px;height:24px;fill:currentColor;flex:none}
 .toolbar{position:sticky;top:0;z-index:5;background:var(--primary);color:#fff;display:flex;align-items:center;height:56px;padding:0 4px;box-shadow:0 2px 4px rgba(0,0,0,.3)}
 .toolbar h1{font-size:20px;font-weight:500;margin:0 0 0 12px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toolbar .ib{width:48px;height:48px;display:grid;place-items:center;border-radius:50%}
-.toolbar .clock{font-size:20px;font-variant-numeric:tabular-nums;padding:0 6px;min-width:64px;text-align:center}
-.toolbar .clock.run{color:#ffff8d}
-.toolbar .clock.over{color:#b9f6ca}
 main{max-width:640px;margin:0 auto;padding:2px 4px 8px}
 .card{background:var(--card);border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.3);margin:6px 4px;overflow:hidden}
 .ctitle{text-align:center;font-weight:700;color:var(--muted);font-size:14px;padding:8px 0 4px}
@@ -91,6 +88,12 @@ main{max-width:640px;margin:0 auto;padding:2px 4px 8px}
 .setrow .tint .sum{flex:1;padding-left:27px;font-size:18px;color:var(--text)}
 .setwrap{margin-bottom:2px}
 .pctl{font-size:12px;color:var(--muted);margin:0 0 0 22px}
+.pline{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-height:22px}
+.restc{display:inline-flex;align-items:center;gap:4px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--primary);padding:2px 8px 0;margin-right:2px;line-height:1.1}
+.restc svg.i{width:18px;height:18px}
+.restc.over{color:var(--green)}
+:root[data-theme="dark"] .restc{color:#9fa8da}
+:root[data-theme="dark"] .restc.over{color:var(--green)}
 .sect{font-size:16px;color:var(--muted);padding:12px 16px 4px}
 .row{display:flex;align-items:center;gap:16px;padding:0 16px;min-height:52px;width:100%;text-align:left;color:var(--text);border-top:1px solid var(--line)}
 .row:first-of-type{border-top:0}
@@ -292,7 +295,7 @@ function defaults(){
     settings:{round:2.5, bar:20, plates:{'25':1,'20':1,'15':1,'10':1,'7.5':0,'5':1,'2.5':1,'1.25':1,'0.5':0},
       autoTimer:true, restSecs:120, sound:true, volume:10, vibrate:true, pingSilent:false, interval:false, intervalSecs:30, notify:false, wake:true,
       prog:[0,2.5,2.5,5,5,5,7.5,7.5], theme:'light', syncUrl:'https://script.google.com/macros/s/AKfycbxdezCNblqLQ-SVmJRItkXo7rJDf5mnRO6pGNiIt9uULISP5wD8wPsfjHWejFg8Iyw0nw/exec'},
-    timer:null,
+    timers:{},
   };
 }
 let S;
@@ -364,7 +367,7 @@ function currentBw(){
   const v = c.filter(x => x.kg > 0).sort((a,b) => String(b.date).localeCompare(String(a.date)));
   return v[0] || {kg:80, date:null};
 }
-const APP_VERSION = '2026-12-12c';
+const APP_VERSION = '2026-12-14a';
 /* Reload when a newer version is published (checked on open and whenever the app comes back to the front). App data lives in localStorage, so a reload is safe. */
 async function checkUpdate(){
   try { const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return; const v = (await r.json()).v;
@@ -497,7 +500,7 @@ function syncDlg(){
 function checkComplete(w){
   const all = w.entries.length && w.entries.every(e => e.sets.every(s => s.done));
   const was = S.weekDone.includes(w.dayIdx);
-  if (all && !was){ S.weekDone.push(w.dayIdx); toast('Workout Finished'); stopTimer(); }
+  if (all && !was){ S.weekDone.push(w.dayIdx); toast('Workout Finished'); stopDayTimers(w.dayIdx); }
   return all;
 }
 
@@ -519,7 +522,7 @@ function beep(n, hz){
     pingBusy = setTimeout(() => { pingBusy = null; setAudioType('ambient'); }, (n||3)*280 + 600);
   }
   webBeep(n, hz);
-  clearTimeout(beep.idle); beep.idle = setTimeout(() => { try { if (audioCtx && !S.timer) audioCtx.suspend(); } catch(e){} }, (n||3)*280 + 800);
+  clearTimeout(beep.idle); beep.idle = setTimeout(() => { try { if (audioCtx && !Object.keys(S.timers||{}).some(k => timerLeft(k) > 0)) audioCtx.suspend(); } catch(e){} }, (n||3)*280 + 800);
 }
 function webBeep(n, hz){
   if (!audioCtx) return;
@@ -535,21 +538,35 @@ async function notify(title, body, actions, tag){
   try { await reg.showNotification(title, {body, tag:tag||'workout', renotify:true, icon:'icon-192.png', badge:'icon-192.png', vibrate:S.settings.vibrate?[300,150,300]:[], actions:actions||[], data:{day:curDay()}}); } catch(e){}
 }
 async function clearNotif(){ const reg = await swReg(); try { (await reg.getNotifications()).forEach(n=>n.close()); } catch(e){} }
-function startTimer(secs){ unlockAudio(); S.timer = {end: Date.now() + secs*1000, total: secs}; timerFired = false; lastInterval = Date.now(); save(); renderClock(); }
-function stopTimer(){ S.timer = null; save(); renderClock(); }
-function timerLeft(){ return S.timer ? (S.timer.end - Date.now())/1000 : 0; }
+// Rest timers: one per exercise, keyed "day|entry". Several can run at once (supersets).
+// Each shows on that exercise's next set line.
+const timerMem = {};
+function tkey(day, ei){ return day + '|' + ei; }
+function anyTimer(){ return Object.keys(S.timers||{}).length > 0; }
+function startTimer(day, ei, secs){ unlockAudio(); S.timers[tkey(day, ei)] = {end: Date.now() + secs*1000, total: secs}; timerMem[tkey(day, ei)] = {fired:false, iv:Date.now()}; save(); renderClock(); }
+function stopTimer(k){ delete S.timers[k]; delete timerMem[k]; save(); renderClock(); }
+function stopDayTimers(day){ for (const k in S.timers) if (k.split('|')[0] === String(day)) { delete S.timers[k]; delete timerMem[k]; } save(); }
+function timerLeft(k){ const t = S.timers[k]; return t ? (t.end - Date.now())/1000 : 0; }
+function restChip(day, ei){
+  const k = tkey(day, ei); if (!S.timers[k]) return '';
+  return `<button class="restc" data-a="restDlg" data-rk="${k}" aria-label="Rest timer">${icon('timer')}<span>${restText(k)}</span></button>`;
+}
+function restText(k){ const left = timerLeft(k); return left > 0 ? mmss(Math.ceil(left)) : '+' + mmss(Math.floor(-left)); }
 function renderClock(){
-  const el = $('#clock'); const left = timerLeft();
-  if (el){ el.textContent = S.timer ? mmss(Math.max(0,left)) : '00:00'; el.classList.toggle('run', !!S.timer && left > 0); el.classList.toggle('over', !!S.timer && left <= 0); }
-  if (!S.timer) return;
-  if (S.settings.interval && left > 0 && Date.now() - lastInterval >= S.settings.intervalSecs*1000){ lastInterval = Date.now(); beep(1, 660); }
-  if (left <= 0 && !timerFired){
-    timerFired = true; beep(3);
-    if (S.settings.vibrate && navigator.vibrate) navigator.vibrate([400,200,400,200,400]);
-    if (document.hidden) notifyNextSet('Rest finished');
+  let changed = false;
+  for (const k of Object.keys(S.timers||{})){
+    const left = timerLeft(k), m = timerMem[k] || (timerMem[k] = {fired: left <= 0, iv: Date.now()});
+    const el = document.querySelector(`.restc[data-rk="${k}"]`);
+    if (el){ el.querySelector('span').textContent = restText(k); el.classList.toggle('over', left <= 0); }
+    if (S.settings.interval && left > 0 && Date.now() - m.iv >= S.settings.intervalSecs*1000){ m.iv = Date.now(); beep(1, 660); }
+    if (left <= 0 && !m.fired){
+      m.fired = true; beep(3);
+      if (S.settings.vibrate && navigator.vibrate) navigator.vibrate([400,200,400,200,400]);
+      if (document.hidden) notifyNextSet('Rest finished');
+    }
+    if (left < -60){ delete S.timers[k]; delete timerMem[k]; changed = true; if (el) el.remove(); }
   }
-  if (left < -60) stopTimer();
-  if (timerFired && left < -3 && audioCtx && audioCtx.state === 'running') { try { audioCtx.suspend(); } catch(e){} }
+  if (changed) save();
 }
 setInterval(renderClock, 250);
 async function requestWake(){
@@ -772,7 +789,7 @@ function moveDlg(i){
   });
 }
 function dayOptsDlg(d){
-  optionsDlg('Workout Options', [['Restart Workout', () => confirmDlg('Warning', 'Pressing Accept will restart the selected workout and any saved sets will be lost.', () => { const w = S.workouts[d]; if (w){ const i = S.history.findIndex(h=>h.id===w.id); if (i>=0) { S.history.splice(i,1); queueSync(w.id); } } delete S.workouts[d]; S.weekDone = S.weekDone.filter(x=>x!==d); save(); render(); toast('Restarted Workout'); })]]);
+  optionsDlg('Workout Options', [['Restart Workout', () => confirmDlg('Warning', 'Pressing Accept will restart the selected workout and any saved sets will be lost.', () => { const w = S.workouts[d]; if (w){ const i = S.history.findIndex(h=>h.id===w.id); if (i>=0) { S.history.splice(i,1); queueSync(w.id); } } delete S.workouts[d]; stopDayTimers(d); S.weekDone = S.weekDone.filter(x=>x!==d); save(); render(); toast('Restarted Workout'); })]]);
 }
 function runDlg(key){
   const r = ((S.runsFeed && S.runsFeed.runs) || []).find(x => runKey(x) === key); if (!r) return;
@@ -818,11 +835,12 @@ function runDlg(key){
 /* ---------- Workout ---------- */
 PAGES.workout = (day) => {
   const w = getWorkout(day);
-  $('#bar').innerHTML = toolbar(dayLabel(day), `<button class="clock" id="clock" data-a="timerDlg">00:00</button><button class="ib" data-a="wkMenu" aria-label="Options">${icon('more')}</button>`);
+  $('#bar').innerHTML = toolbar(dayLabel(day), `<button class="ib" data-a="wkMenu" aria-label="Options">${icon('more')}</button>`);
   let h = '';
   w.entries.forEach((e, ei) => {
     const isMain = e.tier <= 2;
     const allDone = e.sets.every(s => s.done);
+    const nextI = e.sets.findIndex(s => !s.done);
     const shown = e.expanded ? e.sets.map((s,i)=>i) : (()=>{ const i = e.sets.findIndex(s => !s.done); return i < 0 ? [] : [i]; })();
     h += `<div class="ex"><div class="hd"><div class="nm">${esc(exName(e.ex))}<span class="sub">${isMain ? 'T'+e.tier+' · TM '+fmt(S.tm[e.tm])+(e.tm!==e.ex?' ('+esc(exName(e.tm))+')':'') : (e.tier===3?'T3 · ':'Accessory · ')+esc(e.range)}${' · '+e.sets.filter(s=>s.done).length+'/'+e.sets.length}</span></div>
       ${isMain ? `<button class="ic ${e.timer?'':'off'}" data-a="exTimer" data-e="${ei}" aria-label="Rest timer">${icon(e.timer?'timer':'timerOff')}</button>` : ''}
@@ -830,7 +848,8 @@ PAGES.workout = (day) => {
     shown.forEach(si => {
       const s = e.sets[si];
       const pl = (S.ex[e.ex]||{}).assist ? assistNote(+s.w) : plateString(+s.w, e.ex);
-      h += `<div class="setwrap">${isMain && s.pct ? `<div class="pctl">Set ${si+1} · ${Math.round(s.pct*100)}%${s.drive?' · sets next TM':''}</div>` : `<div class="pctl">Set ${si+1}</div>`}
+      const lbl = isMain && s.pct ? `Set ${si+1} · ${Math.round(s.pct*100)}%${s.drive?' · sets next TM':''}` : `Set ${si+1}`;
+      h += `<div class="setwrap"><div class="pline"><div class="pctl">${lbl}</div>${si === nextI ? restChip(day, ei) : ''}</div>
         <div class="setrow">${s.amrap ? icon('star','am') : '<span style="width:17px"></span>'}
         <div class="lhs"><input type="number" inputmode="numeric" data-in="reps" data-e="${ei}" data-s="${si}" value="${s.reps !== '' ? s.reps : (s.amrap ? '' : s.target)}" placeholder="${s.target}${s.amrap?'+':''}" aria-label="Reps"><span class="x"> x </span><input class="wt" type="number" inputmode="decimal" step="0.5" data-in="w" data-e="${ei}" data-s="${si}" value="${s.w}" placeholder="Weight" aria-label="Weight"><span class="u">Kg</span></div>
         <button class="act del" data-a="delSet" data-e="${ei}" data-s="${si}" aria-label="Delete set">${icon('delete')}</button>
@@ -838,7 +857,7 @@ PAGES.workout = (day) => {
         ${s.done ? `<div class="tint"><span class="sum">${s.reps}${s.amrap?'+':''} x ${fmt(s.w)} Kg</span><button class="redo" data-a="redoSet" data-e="${ei}" data-s="${si}" aria-label="Redo set">${icon('redo')}</button></div>` : ''}
         </div>${pl ? `<div class="pctl">${esc(pl)}</div>` : ''}</div>`;
     });
-    if (!e.expanded && allDone) h += `<div class="pctl" style="padding:4px 0">All sets complete</div>`;
+    if (allDone && (!e.expanded || S.timers[tkey(day, ei)])) h += `<div class="pline"><div class="pctl" style="padding:4px 0">${e.expanded ? '' : 'All sets complete'}</div>${restChip(day, ei)}</div>`;
     h += `<button class="expand" data-a="expand" data-e="${ei}"><span>${e.expanded ? 'Collapse Sets' : 'Expand Sets'}</span>${icon(e.expanded?'up':'down')}</button></div>`;
   });
   if (!w.entries.length) h += `<div class="empty">No exercises. Use the menu to add one.</div>`;
@@ -852,7 +871,7 @@ function completeSet(w, ei, si, fromNotif){
   s.done = true; s.reps = +s.reps; s.at = new Date().toISOString();
   liftDoneToday(w.dayIdx);
   syncHistory(w); const fin = checkComplete(w); save();
-  if (!fin && S.settings.autoTimer && e.timer) startTimer(S.settings.restSecs);
+  if (!fin && S.settings.autoTimer && e.timer) startTimer(w.dayIdx, ei, S.settings.restSecs);
   if (!fromNotif) render();
   return true;
 }
@@ -889,7 +908,7 @@ function startWeek(){
   for (const k in vals) setTM(k, vals[k], 'week ' + S.week);
   S.week++; S.weekDone = []; S.workouts = {}; S.deload = false;
   if (S.pendingVariant){ S.variant = S.pendingVariant; S.pendingVariant = null; }
-  stopTimer(); save(); nav = [{page:'home'}]; render(); toast('New Week Started');
+  S.timers = {}; save(); nav = [{page:'home'}]; render(); toast('New Week Started');
 }
 
 /* ---------- Program options ---------- */
@@ -1068,12 +1087,14 @@ function warmupDlg(){
       let i = 0; while (x < w && i < 10){ rows.push(`${reps[Math.min(i, reps.length-1)]}  x  ${fmt(x)} kg`); x = rnd(x + iv); i++; }
       el.querySelector('#wo').innerHTML = rows.map(r=>`<div style="padding:3px 0;font-size:17px">${r}</div>`).join('') || 'Nothing to warm up.'; });
 }
-function timerDlg(){
-  const secs = S.timer ? Math.max(0, Math.round(timerLeft())) : S.settings.restSecs;
-  dlg(`<h2>New Timer</h2>${S.timer ? `<button class="btn full" id="stop" style="margin:0 0 6px">Stop Timer</button>` : ''}<label class="f">Minutes</label>${stepper('tm1', Math.floor(secs/60), 1)}<label class="f">Seconds</label>${stepper('ts1', secs%60, 15)}
-    <div class="acts"><button data-a="closeDlg">Cancel</button><button id="ok">Accept</button></div>`, el => {
-      el.querySelector('#stop')?.addEventListener('click', () => { stopTimer(); closeDlg(); });
-      el.querySelector('#ok').onclick = () => { const s = (+el.querySelector('#tm1').value||0)*60 + (+el.querySelector('#ts1').value||0); if (s > 0) startTimer(s); closeDlg(); }; });
+function timerDlg(day, ei){
+  const k = tkey(day, ei), on = !!S.timers[k];
+  const secs = on ? Math.max(0, Math.round(timerLeft(k))) : S.settings.restSecs;
+  const we = S.workouts[day] && S.workouts[day].entries[ei], name = we ? exName(we.ex) : '';
+  dlg(`<h2>Rest Timer</h2>${name ? `<div class="pctl" style="margin:0 0 8px">${esc(name)}</div>` : ''}${on ? `<button class="btn full" id="stop" style="margin:0 0 6px">Stop Timer</button>` : ''}<label class="f">Minutes</label>${stepper('tm1', Math.floor(secs/60), 1)}<label class="f">Seconds</label>${stepper('ts1', secs%60, 15)}
+    <div class="acts"><button data-a="closeDlg">Cancel</button><button id="ok">Start</button></div>`, el => {
+      el.querySelector('#stop')?.addEventListener('click', () => { stopTimer(k); closeDlg(); render(); });
+      el.querySelector('#ok').onclick = () => { const s = (+el.querySelector('#tm1').value||0)*60 + (+el.querySelector('#ts1').value||0); closeDlg(); if (s > 0) { startTimer(day, ei, s); render(); } }; });
 }
 function exPicker(title, cb, selected){
   const list = Object.entries(S.ex).sort((x,y)=>x[1].name.localeCompare(y[1].name));
@@ -1270,17 +1291,18 @@ document.addEventListener('click', e => {
       S.setup = true; save(); nav = [{page:'home'}]; render(); if (navigator.storage?.persist) navigator.storage.persist(); break; }
     case 'doneSet': { const w = W(); syncInputs(); completeSet(w, ei, si); requestWake(); break; }
     case 'redoSet': { const w = W(); const s = w.entries[ei].sets[si]; s.done = false; S.weekDone = S.weekDone.filter(x => x !== w.dayIdx); syncHistory(w); save(); render(); break; }
-    case 'delSet': { const w = W(); confirmDlg('Delete Set', 'The selected set will be deleted. Continue?', () => { w.entries[ei].sets.splice(si,1); if (!w.entries[ei].sets.length) w.entries.splice(ei,1); syncHistory(w); checkComplete(w); save(); render(); }); break; }
+    case 'delSet': { const w = W(); confirmDlg('Delete Set', 'The selected set will be deleted. Continue?', () => { w.entries[ei].sets.splice(si,1); if (!w.entries[ei].sets.length) { w.entries.splice(ei,1); stopDayTimers(w.dayIdx); } syncHistory(w); checkComplete(w); save(); render(); }); break; }
     case 'expand': { const e2 = W().entries[ei]; e2.expanded = !e2.expanded; syncInputs(); save(); render(); break; }
     case 'exTimer': { const e2 = W().entries[ei]; e2.timer = !e2.timer; save(); render(); toast(e2.timer ? 'Rest timer on' : 'Rest timer off'); break; }
     case 'exOpts': { const w = W(), e2 = w.entries[ei]; optionsDlg('Exercise Options', [
         ['Exercise History', () => go('exHistory', e2.ex)],
+        ['Rest Timer', () => timerDlg(w.dayIdx, ei)],
         ['Add Set', () => { const l = e2.sets[e2.sets.length-1] || {w:'', target:8}; e2.sets.push({...l, reps:'', done:false, drive:false, amrap:false}); e2.expanded = true; S.weekDone = S.weekDone.filter(x=>x!==w.dayIdx); save(); render(); }],
         ['Plate Calculator', () => { const n = e2.sets.find(s=>!s.done) || e2.sets[0]; plateCalcDlg(n ? +n.w : '', barFor(e2.ex) ?? S.settings.bar); }],
         ['Delete Exercise', () => confirmDlg('Delete Exercise', `All ${exName(e2.ex)} sets will be deleted from this workout. Continue?`, () => { w.entries.splice(ei,1); syncHistory(w); checkComplete(w); save(); render(); })],
       ]); break; }
-    case 'wkMenu': { const w = W(); optionsDlg('Options', [['Add Exercise', () => addExerciseToWorkout(w)], ['Timer', timerDlg], ['Plate Calculator', () => plateCalcDlg('', S.settings.bar)], ['1RM Calculator', tmCalcDlg], ['Warmup Calculator', warmupDlg]]); break; }
-    case 'timerDlg': timerDlg(); break;
+    case 'wkMenu': { const w = W(); optionsDlg('Options', [['Add Exercise', () => addExerciseToWorkout(w)], ['Plate Calculator', () => plateCalcDlg('', S.settings.bar)], ['1RM Calculator', tmCalcDlg], ['Warmup Calculator', warmupDlg]]); break; }
+    case 'restDlg': { const [d, e3] = b.dataset.rk.split('|'); timerDlg(+d, +e3); break; }
     case 'startWeek': startWeek(); break;
     case 'wfMenu': optionsDlg('Options', [['Change Program', switchProgramDlg]]); break;
     case 'viewSets': { const k = b.dataset.k; const rows = []; Object.values(S.workouts).forEach(w => w.entries.forEach(e => { if (e.tm === k) e.sets.filter(s=>s.done).forEach(s => rows.push(`Day ${w.dayIdx+1} ${exName(e.ex)}: ${s.reps} x ${fmt(s.w)} kg`)); })); dlg(`<h2>${esc(exName(k))} sets this week</h2>${rows.map(r=>`<div style="padding:3px 0">${esc(r)}</div>`).join('') || '<div class="m">No sets logged.</div>'}<div class="acts"><button data-a="closeDlg">Dismiss</button></div>`); break; }
