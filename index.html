@@ -367,7 +367,7 @@ function currentBw(){
   const v = c.filter(x => x.kg > 0).sort((a,b) => String(b.date).localeCompare(String(a.date)));
   return v[0] || {kg:80, date:null};
 }
-const APP_VERSION = '2026-12-14a';
+const APP_VERSION = '2026-12-14b';
 /* Reload when a newer version is published (checked on open and whenever the app comes back to the front). App data lives in localStorage, so a reload is safe. */
 async function checkUpdate(){
   try { const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return; const v = (await r.json()).v;
@@ -428,6 +428,7 @@ function lastSetsFor(exId){
   return null;
 }
 function bottomOfRange(r){ const m = String(r).match(/^\s*(\d+)/); return m ? +m[1] : ''; }
+function topOfRange(r){ const m = String(r).match(/(\d+)\s*\+?\s*$/); return m ? +m[1] : ''; }
 
 /* ================= Workouts ================= */
 function buildWorkout(dayIdx){
@@ -443,8 +444,14 @@ function buildWorkout(dayIdx){
 }
 function accEntry(ex, n, range, tier){
   const last = lastSetsFor(ex); const sets = [];
-  for (let i = 0; i < n; i++){ const ls = last && (last[i] || last[last.length-1]); sets.push({w: ls ? ls.w : '', target: ls ? ls.reps : bottomOfRange(range), reps:'', amrap:false, done:false}); }
-  return {tier, ex, range, timer:true, expanded:false, sets};
+  // Double progression: once every set last time reached the top of the rep range, add a step
+  // (2.5 kg by default) and drop back to the bottom of the range. Bodyweight moves with no added load just repeat.
+  const top = topOfRange(range), bot = bottomOfRange(range), info = S.ex[ex] || {};
+  const bump = !!(last && top && bot && last.length >= n && last.every(s => +s.reps >= top) && !(info.bw && !(+last[0].w > 0)));
+  const step = +S.settings.round || 2.5;
+  for (let i = 0; i < n; i++){ const ls = last && (last[i] || last[last.length-1]);
+    sets.push({w: ls ? (bump && ls.w !== '' ? Math.round((+ls.w + step)*100)/100 : ls.w) : '', target: ls ? (bump ? bot : ls.reps) : bot, reps:'', amrap:false, done:false}); }
+  return {tier, ex, range, timer:true, expanded:false, sets, bumped: bump ? step : 0};
 }
 function getWorkout(dayIdx){ let w = S.workouts[dayIdx]; if (!w || w.variant !== S.variant){ w = S.workouts[dayIdx] = buildWorkout(dayIdx); save(); } return w; }
 function syncHistory(w){
@@ -842,7 +849,7 @@ PAGES.workout = (day) => {
     const allDone = e.sets.every(s => s.done);
     const nextI = e.sets.findIndex(s => !s.done);
     const shown = e.expanded ? e.sets.map((s,i)=>i) : (()=>{ const i = e.sets.findIndex(s => !s.done); return i < 0 ? [] : [i]; })();
-    h += `<div class="ex"><div class="hd"><div class="nm">${esc(exName(e.ex))}<span class="sub">${isMain ? 'T'+e.tier+' · TM '+fmt(S.tm[e.tm])+(e.tm!==e.ex?' ('+esc(exName(e.tm))+')':'') : (e.tier===3?'T3 · ':'Accessory · ')+esc(e.range)}${' · '+e.sets.filter(s=>s.done).length+'/'+e.sets.length}</span></div>
+    h += `<div class="ex"><div class="hd"><div class="nm">${esc(exName(e.ex))}<span class="sub">${isMain ? 'T'+e.tier+' · TM '+fmt(S.tm[e.tm])+(e.tm!==e.ex?' ('+esc(exName(e.tm))+')':'') : (e.tier===3?'T3 · ':'Accessory · ')+esc(e.range)+(e.bumped?' · +'+fmt(e.bumped)+' kg':'')}${' · '+e.sets.filter(s=>s.done).length+'/'+e.sets.length}</span></div>
       ${isMain ? `<button class="ic ${e.timer?'':'off'}" data-a="exTimer" data-e="${ei}" aria-label="Rest timer">${icon(e.timer?'timer':'timerOff')}</button>` : ''}
       <button class="ic" data-a="exOpts" data-e="${ei}" aria-label="Exercise Options">${icon('more')}</button></div>`;
     shown.forEach(si => {
