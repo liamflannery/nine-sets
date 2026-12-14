@@ -257,6 +257,8 @@ const EXLIB = {
   curl:{name:'Bicep Curl'}, cablecurl:{name:'Cable Curl'}, mlatraise:{name:'Lateral Raise Machine'}, farmer:{name:'Farmer Carry (metres)'}, hammercurl:{name:'Hammer Curl'}, legext:{name:'Leg Extension'}, calf:{name:'Calf Raise'}, hamcurl:{name:'Lying Hamstring Curl'},
   bss:{name:'Bulgarian Split Squat'}, crunch:{name:'Kneeling Cable Crunch'}, legraise:{name:'Hanging Leg Raise',bw:1},
 };
+const MACHINE = new Set(['apullup','csrow','pulldown','pushdown','sacrow','latraise','mlatraise','facepull','cablecurl','hammercurl','legext','calf','hamcurl','crunch']);
+const MACHINE_NOTE = 'Check the +2.5 kg add-on before you start';
 const TM_ORDER = ['bench','apullup','squat','deadlift','ohp','hack','pendulum','belt','legpress','trapbar'];
 const t1 = (ex,scheme) => ({tier:1,ex,tm:ex,scheme});
 const t2 = (ex,tm,scheme) => ({tier:2,ex,tm,scheme});
@@ -850,7 +852,7 @@ PAGES.workout = (day) => {
     const nextI = e.sets.findIndex(s => !s.done);
     const tm = S.timers[tkey(day, ei)], tsi = tm && tm.si >= 0 && e.sets[tm.si] && e.sets[tm.si].done ? tm.si : -1;
     const shown = e.expanded ? e.sets.map((s,i)=>i) : [tsi, nextI].filter(i => i >= 0);
-    h += `<div class="ex"><div class="hd"><div class="nm">${esc(exName(e.ex))}<span class="sub">${isMain ? 'T'+e.tier+' · TM '+fmt(S.tm[e.tm])+(e.tm!==e.ex?' ('+esc(exName(e.tm))+')':'') : (e.tier===3?'T3 · ':'Accessory · ')+esc(e.range)+(e.bumped?' · +'+fmt(e.bumped)+' kg':'')}${' · '+e.sets.filter(s=>s.done).length+'/'+e.sets.length}</span></div>
+    h += `<div class="ex"><div class="hd"><div class="nm">${esc(exName(e.ex))}<span class="sub">${isMain ? 'T'+e.tier+' · TM '+fmt(S.tm[e.tm])+(e.tm!==e.ex?' ('+esc(exName(e.tm))+')':'') : (e.tier===3?'T3 · ':'Accessory · ')+esc(e.range)+(e.bumped?' · +'+fmt(e.bumped)+' kg':'')}${' · '+e.sets.filter(s=>s.done).length+'/'+e.sets.length}</span>${MACHINE.has(e.ex)?`<span class="sub" style="display:block">${MACHINE_NOTE}</span>`:''}</div>
       ${isMain ? `<button class="ic ${e.timer?'':'off'}" data-a="exTimer" data-e="${ei}" aria-label="Rest timer">${icon(e.timer?'timer':'timerOff')}</button>` : ''}
       <button class="ic" data-a="exOpts" data-e="${ei}" aria-label="Exercise Options">${icon('more')}</button></div>`;
     shown.forEach(si => {
