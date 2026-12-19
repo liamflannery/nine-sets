@@ -4,9 +4,11 @@
   "source": "Fuel trend weight",
   "note": "Updated weekly by Claude from Fuel weigh-ins. Nine Sets uses it to work out assisted pull-up assistance (assistance = bodyweight - load).",
   "tm": {
+    "bench": 75,
+    "apullup": 82.5,
     "hack": 95
   },
-  "tmId": "2026-12-19-hack",
+  "tmId": "2026-12-21",
   "week": 5,
-  "tmNote": "19 Dec: hack 82.5x7 on the 95% set with 2-3 reps left, so TM 87.5 -> 95. Sunday check-in sets the rest."
+  "tmNote": "Week 5 (from 21 Dec), set 19 Dec after week 4: bench 70x4 on 95% -> 75; assisted pull-up 75x3 on 95% -> 82.5; hack 82.5x7 with 2-3 in reserve -> 95. Close-grip bench follows bench (52.5)."
 }
