@@ -2,5 +2,11 @@
   "bodyweight": 79.1,
   "date": "2026-12-13",
   "source": "Fuel trend weight",
-  "note": "Updated weekly by Claude from Fuel weigh-ins. Nine Sets uses it to work out assisted pull-up assistance (assistance = bodyweight - load)."
+  "note": "Updated weekly by Claude from Fuel weigh-ins. Nine Sets uses it to work out assisted pull-up assistance (assistance = bodyweight - load).",
+  "tm": {
+    "hack": 95
+  },
+  "tmId": "2026-12-19-hack",
+  "week": 5,
+  "tmNote": "19 Dec: hack 82.5x7 on the 95% set with 2-3 reps left, so TM 87.5 -> 95. Sunday check-in sets the rest."
 }

@@ -281,7 +281,7 @@ function variantTemplates(){
     plan3:{name:'3 Day (my plan)',days:[
       {main:[t1('bench','plan6')],acc:[a('inclinedb',3,'8-10'),a('yraise',2,'12'),a('csrow',3,'8-10'),a('pulldown',3,'10-12'),a('pushdown',2,'12-15'),a('hammercurl',2,'10-12')]},
       {main:[t1('apullup','plan6'),t2('cgbench','bench','plan3x8')],acc:[a('sacrow',3,'10'),a('mlatraise',3,'12-15'),a('facepull',3,'15'),a('cablecurl',2,'10-12')]},
-      {main:[t1('hack','plan6')],acc:[a('hamcurl',3,'10'),a('bss',2,'8'),a('legext',2,'12'),a('calf',3,'12'),a('crunch',3,'12')]},
+      {main:[t1('hack','plan6')],acc:[a('hamcurl',3,'10'),a('legext',2,'12'),a('calf',3,'12')]},
     ]},
   };
 }
@@ -383,6 +383,16 @@ S = load();
     }
     S.migr.prog1216 = 1; save();
   }
+  if (!S.migr.prog1219){
+    /* 19 Dec: Bulgarian split squats off the program for good; cable crunches out while the back is sore. */
+    for (const k in S.variants){ const v = S.variants[k]; if (!v || !v.days) continue;
+      for (const [di, d] of v.days.entries()){ if (!d.acc) continue;
+        const n = d.acc.length; d.acc = d.acc.filter(x => x.ex !== 'bss' && x.ex !== 'crunch');
+        const w = S.workouts[di]; if (d.acc.length !== n && k === S.variant && w && !w.entries.some(e => e.sets.some(x => x.done))) delete S.workouts[di];
+      }
+    }
+    S.migr.prog1219 = 1; save();
+  }
 })();
 /* Bodyweight for assisted lifts: newest of this app's bodyweight log and coach.json (Claude updates it weekly from Fuel's trend weight). */
 function currentBw(){
@@ -391,7 +401,7 @@ function currentBw(){
   const v = c.filter(x => x.kg > 0).sort((a,b) => String(b.date).localeCompare(String(a.date)));
   return v[0] || {kg:80, date:null};
 }
-const APP_VERSION = '2026-12-16a';
+const APP_VERSION = '2026-12-19a';
 /* Reload when a newer version is published (checked on open and whenever the app comes back to the front). App data lives in localStorage, so a reload is safe. */
 async function checkUpdate(){
   try { const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return; const v = (await r.json()).v;
