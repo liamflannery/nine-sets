@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-13T20:46+11:00",
+ "updated": "2026-12-21T11:46+11:00",
  "runs": [
   {
    "date": "2026-12-08",
@@ -26,6 +26,12 @@
    "date": "2026-12-17",
    "name": "Easy 40 min",
    "notes": "Thu ~5:40pm from the door. Easy 40 min total, HR under 150.",
+   "done": false
+  },
+  {
+   "date": "2026-12-22",
+   "name": "Easy 40 min",
+   "notes": "Tue 7:30am (on leave, cooler morning). Easy 40 min total, HR under 150.",
    "done": false
   }
  ]
