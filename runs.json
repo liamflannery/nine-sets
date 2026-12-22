@@ -1,15 +1,6 @@
 {
- "updated": "2026-12-21T11:46+11:00",
+ "updated": "2026-12-23T07:31+11:00",
  "runs": [
-  {
-   "date": "2026-12-08",
-   "name": "Easy 5km",
-   "notes": "Planned ~4:50pm. Easy 5km. Keep HR under 150.",
-   "done": true,
-   "km": 5.11,
-   "time": "43:42",
-   "pace": "8:33"
-  },
   {
    "date": "2026-12-13",
    "name": "Easy 40 min (after Lower)",
@@ -32,6 +23,12 @@
    "date": "2026-12-22",
    "name": "Easy 40 min",
    "notes": "Tue 7:30am (on leave, cooler morning). Easy 40 min total, HR under 150.",
+   "done": false
+  },
+  {
+   "date": "2026-12-24",
+   "name": "Easy 40 min",
+   "notes": "Thu 24 Dec (Christmas Eve) 7:30am. Easy 40 min total, HR under 150.",
    "done": false
   }
  ]
