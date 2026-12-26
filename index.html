@@ -255,7 +255,7 @@ const EXLIB = {
   yraise:{name:'Prone Y Raise'}, pushdown:{name:'Tricep Pushdown'}, sacrow:{name:'Single Arm Cable Row'},
   latraise:{name:'Cable Lateral Raise'}, facepull:{name:'Face Pull'}, dbrow:{name:'Dumbbell Row'},
   curl:{name:'Bicep Curl'}, cablecurl:{name:'Cable Curl'}, mlatraise:{name:'Lateral Raise Machine'}, farmer:{name:'Farmer Carry (metres)'}, hammercurl:{name:'Hammer Curl'}, legext:{name:'Leg Extension'}, calf:{name:'Calf Raise'}, hamcurl:{name:'Lying Hamstring Curl'},
-  bss:{name:'Bulgarian Split Squat'}, crunch:{name:'Kneeling Cable Crunch'}, legraise:{name:'Hanging Leg Raise',bw:1},
+  bss:{name:'Bulgarian Split Squat'}, crunch:{name:'Kneeling Cable Crunch'}, legraise:{name:'Hanging Leg Raise',bw:1}, backext:{name:'Back Extension (45°)',bw:1},
 };
 const MACHINE = new Set(['apullup','csrow','pulldown','pushdown','sacrow','latraise','mlatraise','facepull','cablecurl','hammercurl','legext','calf','hamcurl','crunch']);
 const MACHINE_NOTE = 'Check the +2.5 kg add-on before you start';
@@ -281,7 +281,7 @@ function variantTemplates(){
     plan3:{name:'3 Day (my plan)',days:[
       {main:[t1('bench','plan6')],acc:[a('inclinedb',3,'8-10'),a('yraise',2,'12'),a('csrow',3,'8-10'),a('pulldown',3,'10-12'),a('pushdown',2,'12-15'),a('hammercurl',2,'10-12')]},
       {main:[t1('apullup','plan6'),t2('cgbench','bench','plan3x8')],acc:[a('sacrow',3,'10'),a('mlatraise',3,'12-15'),a('facepull',3,'15'),a('cablecurl',2,'10-12')]},
-      {main:[t1('hack','plan6')],acc:[a('hamcurl',3,'10'),a('legext',2,'12'),a('calf',3,'12')]},
+      {main:[t1('hack','plan6')],acc:[a('backext',2,'10-12'),a('hamcurl',3,'10'),a('legext',2,'12'),a('calf',3,'12')]},
     ]},
   };
 }
@@ -393,6 +393,19 @@ S = load();
     }
     S.migr.prog1219 = 1; save();
   }
+  if (!S.migr.prog1227){
+    /* 27 Dec: bodyweight 45-degree back extension on Lower, straight after hack squat. A Lower already under way gets it at the end so logged sets and timers stay put. */
+    if (!S.ex.backext) S.ex.backext = clone(EXLIB.backext);
+    for (const k in S.variants){ const v = S.variants[k]; if (!v || !v.days) continue;
+      for (const [di, d] of v.days.entries()){ if (!d.acc || !d.main.some(m => m.ex === 'hack' && m.tier === 1)) continue;
+        if (!d.acc.some(x => x.ex === 'backext')) d.acc.unshift(a('backext',2,'10-12'));
+        const w = S.workouts[di]; if (k !== S.variant || !w || S.weekDone.includes(di)) continue;
+        if (!w.entries.some(e => e.sets.some(x => x.done))) delete S.workouts[di];
+        else if (!w.entries.some(e => e.ex === 'backext')) w.entries.push(accEntry('backext',2,'10-12',4));
+      }
+    }
+    S.migr.prog1227 = 1; save();
+  }
 })();
 /* Bodyweight for assisted lifts: newest of this app's bodyweight log and coach.json (Claude updates it weekly from Fuel's trend weight). */
 function currentBw(){
@@ -401,7 +414,7 @@ function currentBw(){
   const v = c.filter(x => x.kg > 0).sort((a,b) => String(b.date).localeCompare(String(a.date)));
   return v[0] || {kg:80, date:null};
 }
-const APP_VERSION = '2026-12-19a';
+const APP_VERSION = '2026-12-27a';
 /* Reload when a newer version is published (checked on open and whenever the app comes back to the front). App data lives in localStorage, so a reload is safe. */
 async function checkUpdate(){
   try { const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return; const v = (await r.json()).v;
