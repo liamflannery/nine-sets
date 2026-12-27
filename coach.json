@@ -5,10 +5,10 @@
   "note": "Updated weekly by Claude from Fuel weigh-ins. Nine Sets uses it to work out assisted pull-up assistance (assistance = bodyweight - load).",
   "tm": {
     "bench": 75,
-    "apullup": 82.5,
+    "apullup": 85,
     "hack": 95
   },
-  "tmId": "2026-12-21",
-  "week": 5,
-  "tmNote": "Week 5 (from 21 Dec), set 19 Dec after week 4: bench 70x4 on 95% -> 75; assisted pull-up 75x3 on 95% -> 82.5; hack 82.5x7 with 2-3 in reserve -> 95. Close-grip bench follows bench (52.5)."
+  "tmId": "2026-12-28",
+  "week": 6,
+  "tmNote": "Week 6 (from 28 Dec), set 27 Dec: bench holds 75 (72.5x2 on 95%); pull-up 85 (bodyweight x4 on 95% at TM 82.5, so top set is now about bodyweight + 1 kg); hack holds 95 (Sun 27 Dec was leg press on other machines, discounted, so the app's 102.5 is overridden)."
 }
