@@ -151,7 +151,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const iso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const day = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const fmt = (s, o) => day(s).toLocaleDateString('en-AU', o);
-const norm = s => String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim();
+const ROMAN = {ii: 2, iii: 3, iv: 4, vi: 6, vii: 7, viii: 8, ix: 9}; // so "hades 2" finds Hades II
+const norm = s => String(s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f'’™®]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').map(w => ROMAN[w] || w).join(' ');
 const games = () => S.games.filter(g => !g.deleted), logs = () => S.logs.filter(l => !l.deleted);
 const G = id => S.games.find(g => g.id === id);
 const own = g => g.appid ? S.lib.find(l => +l.appid === +g.appid) : null;

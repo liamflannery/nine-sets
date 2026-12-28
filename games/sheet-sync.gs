@@ -88,7 +88,8 @@ function search(q) {
   var hits = getJson('https://store.steampowered.com/api/storesearch/?cc=au&l=english&term=' + encodeURIComponent(q)).items || [];
   return details(hits.map(function (h) { return h.id; }));
 }
-function clean(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+var ROMAN = {ii: 2, iii: 3, iv: 4, vi: 6, vii: 7, viii: 8, ix: 9}; // so "hades 2" finds Hades II
+function clean(s) { return String(s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f'’™®]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').map(function (w) { return ROMAN[w] || w; }).join(' '); }
 // Only accept a hit that really contains the typed name, so a PS5 or Switch exclusive isn't matched to something else.
 function bestMatch(name) {
   var q = clean(name), hits = search(name);
