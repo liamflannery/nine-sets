@@ -4,8 +4,8 @@ self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c =>
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ninesets-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  // leave other apps hosted under this site (e.g. fuel/) to their own service worker
-  if (new URL(e.request.url).pathname.includes('/fuel/')) return;
+  // leave other apps hosted under this site (fuel/, games/) to their own service worker
+  if (/\/(fuel|games)\//.test(new URL(e.request.url).pathname)) return;
   // network first for the page so updates arrive, cache fallback offline
   if (e.request.mode === 'navigate') {
     e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put('index.html', c)); return r; }).catch(() => caches.match('index.html')));

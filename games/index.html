@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Save Point</title>
+<meta name="description" content="Private game diary">
+<meta name="theme-color" content="#0F1A1C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Save Point">
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0F1A1C;--card:#182729;--chip:#223538;--line:#2C4246;--ink:#F3F7F5;--ink2:#A9BCBB;--ink3:#839B9B;--acc:#FF7A5C;--on:#1B0C08;--head:Gabarito,ui-rounded,system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,system-ui,sans-serif;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--chip);border:1px solid transparent;border-radius:12px;padding:12px 14px;width:100%}
+textarea{resize:vertical;min-height:120px;line-height:1.5}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
+::placeholder{color:var(--ink3)}
+[hidden]{display:none!important}
+svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,h3{font-family:var(--head);margin:0;line-height:1.08;text-wrap:balance}
+#app{max-width:600px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(110px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:18px}
+.top h1{flex:1;font-size:34px;font-weight:800}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink2);flex:none}
+.ib.on{background:var(--acc);color:var(--on)}
+.demo{font-size:13px;color:var(--ink3);margin:-10px 0 16px}
+
+/* covers: the name sits underneath, so a missing image still reads as a game */
+.cv{position:relative;display:block;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:hsl(var(--h) 34% 30%);width:100%;box-shadow:0 3px 12px #0006}
+.cv b{position:absolute;inset:0;padding:10%;font:700 clamp(11px,16cqw,24px)/1.08 var(--head);display:flex;align-items:flex-end;overflow-wrap:anywhere}
+.cv{container-type:inline-size}
+.cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stars{position:relative;display:inline-block;font-size:17px;line-height:1;letter-spacing:1px;color:var(--line);white-space:nowrap}
+.stars i{position:absolute;inset:0 auto 0 0;overflow:hidden;color:var(--acc);font-style:normal}
+
+.now{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px 26px;padding:2px 16px 8px;scrollbar-width:none}
+.now button{flex:0 0 42%;max-width:190px;scroll-snap-align:start;scroll-margin-left:16px}
+.now span{display:block;font-size:14px;color:var(--ink2);margin-top:8px}
+.now strong{display:block;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h{font:700 19px/1.2 var(--head);margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline}
+.h small{font:400 14px/1 -apple-system,system-ui,sans-serif;color:var(--ink3)}
+.month{margin-bottom:26px}
+.e{display:grid;grid-template-columns:38px 68px minmax(0,1fr);gap:12px;width:100%;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.e .day{font:700 27px/1 var(--head);text-align:center;padding-top:2px}
+.e .day small{display:block;font:500 13px/1.3 -apple-system,system-ui,sans-serif;color:var(--ink3);margin-top:3px}
+.e h3{font-size:19px;font-weight:700;margin-bottom:5px;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;font-size:14px;color:var(--ink2)}
+.rev{margin:7px 0 0;font-size:15px;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px}
+.month .grid{border-top:1px solid var(--line);padding-top:12px}
+.grid button{display:block;align-self:start}
+.grid .stars{font-size:14px;margin-top:7px}
+.cap{display:block;font-size:14px;line-height:1.3;margin-top:7px;font-weight:600;overflow-wrap:anywhere}
+.sub{display:block;font-size:13px;color:var(--ink3);line-height:1.35;margin-top:2px;overflow-wrap:anywhere}
+.badge{position:absolute;left:6px;bottom:6px;background:#0F1A1CE8;border-radius:6px;font-size:13px;line-height:1;padding:5px 7px}
+.seg{display:flex;background:var(--card);border-radius:13px;padding:4px;gap:4px;margin-bottom:18px}
+.seg button{flex:1;min-height:40px;border-radius:10px;font-size:15px;font-weight:600;color:var(--ink2);text-align:center}
+.seg .on{background:var(--ink);color:var(--bg)}
+.empty{padding:34px 0;color:var(--ink2);text-align:center}
+.empty h2{font-size:25px;color:var(--ink);margin-bottom:8px}
+.empty .btn{margin-top:18px}
+
+.dock{position:fixed;inset:auto 0 0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+.dock div{max-width:584px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:center}
+.dock button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:600;color:var(--ink3);min-height:48px;justify-content:center}
+.dock .cur{color:var(--ink)}
+.dock .plus{width:56px;height:56px;border-radius:50%;background:var(--acc);color:var(--on);margin:0 auto}
+.dock .plus svg{width:28px;height:28px;stroke-width:2.6}
+
+.sheet{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.5}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.in{max-width:600px;margin:0 auto;padding:0 16px calc(32px + env(safe-area-inset-bottom))}
+.bar{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 0 10px}
+.bar h2{flex:1;font-size:21px;font-weight:700}
+.btn{min-height:50px;border-radius:14px;background:var(--acc);color:var(--on);font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 20px;width:100%;text-align:center;text-decoration:none}
+.btn.sec{background:var(--chip);color:var(--ink)}
+.btn.bad{background:none;color:var(--ink2);font-weight:500}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f{margin-bottom:16px;display:block}
+.f>span,.f>label{display:block;font-size:14px;color:var(--ink2);margin-bottom:6px}
+.r{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.r .go{flex:1;display:flex;align-items:center;gap:12px}
+.r .cv{width:46px;flex:none;border-radius:5px;box-shadow:none}
+.r .cv b{font-size:10px;padding:4px}
+.r .t{flex:1}.r .t b{display:block;font-weight:600;overflow-wrap:anywhere}
+.list{margin-bottom:24px}
+.note{font-size:14px;color:var(--ink3);margin:0 0 14px}
+.note a,.note code{color:var(--ink2)}
+.hero{display:grid;grid-template-columns:42% minmax(0,1fr);gap:18px;align-items:end;margin:6px 0 20px}
+.hero h2{font-size:clamp(25px,7.4vw,36px);font-weight:800;margin-bottom:8px;overflow-wrap:anywhere}
+.hero p{margin:0;color:var(--ink2);font-size:15px}
+.big{font:800 31px/1 var(--head);margin-top:16px}
+.big small{display:block;font:400 14px/1.3 -apple-system,system-ui,sans-serif;color:var(--ink2);margin-top:4px}
+.log{border-top:1px solid var(--line);padding:14px 0;width:100%;display:block}
+.log p{margin:8px 0 0;white-space:pre-line;overflow-wrap:anywhere}
+.rate{display:flex;justify-content:center;align-items:center;gap:4px;font-size:52px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none;padding:6px 0;border-radius:12px;cursor:pointer}
+.rate .stars{font-size:inherit;letter-spacing:4px}
+.rl{text-align:center;color:var(--ink2);font-size:14px;margin:0 0 18px;min-height:20px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px}
+.nums b{display:block;font:800 38px/1 var(--head)}
+.nums span{font-size:14px;color:var(--ink2)}
+.hist{display:flex;align-items:flex-end;gap:5px;height:130px;margin-bottom:6px}
+.hist div{flex:1;background:var(--acc);border-radius:4px 4px 0 0;min-height:3px}
+.hist .z{background:var(--line)}
+.hx{display:flex;justify-content:space-between;color:var(--ink3);font-size:14px;margin-bottom:30px}
+.hb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:15px;margin-bottom:13px;width:100%}
+.hb i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--acc)}
+.row{display:flex;gap:14px;align-items:center;width:100%;padding:16px 0;border-top:1px solid var(--line)}
+.row small{display:block;color:var(--ink3);font-size:14px}
+#toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:99px;font-weight:600;font-size:15px;z-index:99;max-width:88vw;text-align:center}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav class="dock" aria-label="Main"><div id="dock"></div></nav>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+const DEMO = window.DEMO || null;
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I = {
+  book:'<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M9 8h6M9 12h6"/>', mark:'<path d="M6 3h12v18l-6-5-6 5z"/>', plus:'<path d="M12 5v14M5 12h14"/>',
+  bars:'<path d="M5 20v-7M12 20V4M19 20v-11"/>', gear:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  grid:'<rect x="4" y="4" width="6" height="7" rx="1"/><rect x="14" y="4" width="6" height="7" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>', back:'<path d="M15 5l-7 7 7 7"/>', check:'<path d="M5 13l4 4L19 7"/>', pen:'<path d="M4 20l1-5L16 4l4 4L9 19z"/>', sync:'<path d="M20 12a8 8 0 0 1-14 5.3M4 12A8 8 0 0 1 18 6.7M18 3v4h-4M6 21v-4h4"/>', down:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', up:'<path d="M12 20V9M7 13l5-5 5 5M5 4h14"/>'
+};
+const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+/* ================= state =================
+   games: {id, appid, name, dev, year, cover, status: want|playing|played, note, by, platform, hours, added, updated, deleted}
+   logs:  {id, game, date, end: finished|dropped|ongoing, rating 0-10 (half stars), review, platform, hours, updated, deleted}
+   lib:   {appid, name, mins, last, cover, dev, year}  what you own on Steam */
+const KEY = 'savepoint';
+const BLANK = () => ({games: [], logs: [], lib: [], libAt: 0, seen: [], url: '', dirty: false, last: 0, view: 'list', sort: 'new'});
+let S = BLANK();
+if (DEMO) Object.assign(S, DEMO.state); else try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const save = () => { if (!DEMO) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save on this device'); } };
+const changed = o => { if (o) o.updated = Date.now(); S.dirty = true; save(); clearTimeout(changed.t); changed.t = setTimeout(sync, 2500); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const iso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const day = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmt = (s, o) => day(s).toLocaleDateString('en-AU', o);
+const norm = s => String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim();
+const games = () => S.games.filter(g => !g.deleted), logs = () => S.logs.filter(l => !l.deleted);
+const G = id => S.games.find(g => g.id === id);
+const own = g => g.appid ? S.lib.find(l => +l.appid === +g.appid) : null;
+const hrs = m => m < 60 ? Math.round(m) + ' min' : (m / 60 < 10 ? (m / 60).toFixed(1).replace('.0', '') : Math.round(m / 60)) + ' h';
+const mins = g => { const o = own(g); return o ? +o.mins : (+g.hours || 0) * 60; };
+const newest = (a, b) => a.date === b.date ? b.updated - a.updated : a.date < b.date ? 1 : -1;
+const logsOf = id => logs().filter(l => l.game === id).sort(newest);
+const have = r => games().find(g => r.appid ? +g.appid === +r.appid : norm(g.name) === norm(r.name));
+const ENDS = {finished: 'Finished', dropped: 'Dropped', ongoing: 'Still playing'}, PLATS = ['Steam', 'Steam Deck', 'PS5', 'Switch', 'Other'];
+
+const hue = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+const src = c => DEMO ? DEMO.covers[c] || '' : /^https:\/\//.test(c || '') ? c : '';
+const cover = (g, extra = '') => `<span class="cv" style="--h:${hue(g.name)}"><b>${esc(g.name)}</b>${src(g.cover) ? `<img src="${esc(src(g.cover))}" alt="" loading="lazy" onerror="this.remove()">` : ''}${extra}</span>`;
+const stars = r => r ? `<span class="stars" role="img" aria-label="${r / 2} out of 5 stars">★★★★★<i style="width:${r * 10}%">★★★★★</i></span>` : '';
+let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2400); }
+
+/* ================= tabs ================= */
+let tab = 'diary';
+const TABS = [['diary', 'book', 'Diary'], ['want', 'mark', 'Want'], ['add', 'plus', ''], ['stats', 'bars', 'Stats'], ['more', 'gear', 'Set up']];
+function render() {
+  $('#dock').innerHTML = TABS.map(([k, i, n]) => k === 'add' ? `<button class="plus" data-a="add" aria-label="Add a game">${ic(i)}</button>` : `<button class="${tab === k ? 'cur' : ''}" data-tab="${k}"${tab === k ? ' aria-current="page"' : ''}>${ic(i)}${n}</button>`).join('');
+  $('#app').innerHTML = ({diary, want, stats, more})[tab]();
+}
+const top_ = (t, x = '') => `<div class="top"><h1>${t}</h1>${x}</div>${DEMO ? '<p class="demo">Preview with sample games, ratings and hours</p>' : ''}`;
+
+function diary() {
+  const ls = logs().filter(l => G(l.game)).sort(newest), now = games().filter(g => g.status === 'playing');
+  if (!ls.length && !now.length) return top_('Diary') + `<div class="empty"><h2>No games logged yet</h2>Search for something you've played and give it a rating.<button class="btn" data-a="add">Add a game</button></div>`;
+  const by = {}; ls.forEach(l => (by[l.date.slice(0, 7)] ??= []).push(l));
+  return top_('Diary', `<button class="ib${S.view === 'grid' ? ' on' : ''}" data-a="view" aria-label="Show as covers" aria-pressed="${S.view === 'grid'}">${ic('grid')}</button>`) +
+    (now.length ? `<h2 class="h">Playing now</h2><div class="now">${now.map(g => `<button data-g="${esc(g.id)}">${cover(g)}<span><strong>${esc(g.name)}</strong>${mins(g) ? hrs(mins(g)) + ' played' : 'Just started'}</span></button>`).join('')}</div>` : '') +
+    Object.entries(by).map(([m, l]) => `<section class="month"><h2 class="h">${fmt(m + '-01', {month: 'long', year: 'numeric'})}<small>${l.length} ${l.length === 1 ? 'game' : 'games'}</small></h2>${S.view === 'grid'
+      ? `<div class="grid">${l.map(e => `<button data-g="${esc(e.game)}" aria-label="${esc(G(e.game).name)}">${cover(G(e.game))}${stars(e.rating)}</button>`).join('')}</div>`
+      : l.map(e => { const g = G(e.game); return `<button class="e" data-g="${esc(g.id)}"><span class="day">${day(e.date).getDate()}<small>${fmt(e.date, {weekday: 'short'})}</small></span>${cover(g)}<span><h3>${esc(g.name)}</h3><span class="meta">${stars(e.rating)}<span>${ENDS[e.end]}</span>${e.hours ? `<span>${hrs(e.hours * 60)}</span>` : ''}${logsOf(g.id).at(-1) !== e ? '<span>Replay</span>' : ''}</span>${e.review ? `<span class="rev">${esc(e.review)}</span>` : ''}</span></button>`; }).join('')}</section>`).join('');
+}
+function want() {
+  const w = games().filter(g => g.status === 'want');
+  if (!w.length) return top_('Want to play') + `<div class="empty"><h2>Nothing waiting</h2>Add games here, type them into your Sheet, or ask Claude to add them.<button class="btn" data-a="add">Find a game</button></div>`;
+  const l = S.sort === 'own' ? w.filter(own) : w;
+  l.sort(S.sort === 'az' ? (a, b) => a.name.localeCompare(b.name) : (a, b) => b.added - a.added);
+  return top_('Want to play') + `<div class="seg">${[['new', 'Newest'], ['az', 'A to Z'], ['own', 'Already own']].map(([k, n]) => `<button data-sort="${k}" class="${S.sort === k ? 'on' : ''}" aria-pressed="${S.sort === k}">${n}</button>`).join('')}</div>` +
+    (l.length ? `<div class="grid">${l.map(g => `<button data-g="${esc(g.id)}">${cover(g, own(g) ? '<span class="badge">Own it</span>' : '')}<span class="cap">${esc(g.name)}</span>${g.note ? `<span class="sub">${esc(g.note)}</span>` : ''}${g.by ? `<span class="sub">Added by ${esc(g.by)}</span>` : ''}</button>`).join('')}</div>` : '<p class="empty">None of these are in your Steam library.</p>');
+}
+function stats() {
+  const y = String(new Date().getFullYear()), l = logs().filter(e => e.date.startsWith(y) && G(e.game)), rated = l.filter(e => e.rating);
+  const n = Array.from({length: 10}, (_, i) => rated.filter(e => e.rating === i + 1).length), mx = Math.max(1, ...n);
+  const t = games().filter(g => g.status !== 'want' && mins(g)).sort((a, b) => mins(b) - mins(a)).slice(0, 6), avg = rated.length ? (rated.reduce((a, e) => a + e.rating, 0) / rated.length / 2).toFixed(1) : '–';
+  return top_(y) + `<div class="nums"><div><b>${l.filter(e => e.end === 'finished').length}</b><span>finished</span></div><div><b>${Math.round(l.reduce((a, e) => a + (+e.hours || 0), 0))}</b><span>hours logged</span></div><div><b>${avg}</b><span>average stars</span></div></div>
+    <h2 class="h">How you rate</h2><div class="hist" role="img" aria-label="Ratings from half a star to five: ${n.join(', ')}">${n.map(v => `<div class="${v ? '' : 'z'}" style="height:${v / mx * 100}%"></div>`).join('')}</div><div class="hx"><span>½ star</span><span>5 stars</span></div>
+    ${t.length ? `<h2 class="h">Most played</h2>${t.map(g => `<button class="hb" data-g="${esc(g.id)}"><span>${esc(g.name)}</span><span>${hrs(mins(g))}</span><i style="width:${mins(g) / mins(t[0]) * 100}%"></i></button>`).join('')}` : ''}`;
+}
+function more() {
+  const on = DEMO || S.url, r = (a, i, t, s) => `<button class="row" data-a="${a}">${ic(i)}<span>${t}<small>${s}</small></span></button>`;
+  return top_('Set up') + r('connect', 'sync', 'Google Sheet', on ? 'Connected' + (S.last ? ', last synced ' + new Date(S.last).toLocaleString('en-AU', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}) : '') : 'Not connected. Needed for Steam search too') +
+    r('steam', 'down', 'Steam library', S.lib.length ? `${S.lib.length} games. Tap to refresh playtime` : 'Not loaded yet') + r('backup', 'up', 'Save a backup', 'Everything in one file') + r('restore', 'down', 'Restore a backup', 'Replaces what is on this phone');
+}
+
+/* ================= sheets ================= */
+const stack = [];
+function sheet(title, html) {
+  const el = document.createElement('section'), from = document.activeElement; el.className = 'sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', title || 'Game');
+  el.innerHTML = `<div class="in"><div class="bar"><button class="ib" data-a="close" aria-label="Close">${ic(stack.length ? 'back' : 'x')}</button><h2>${title}</h2></div><div class="body">${html}</div></div>`;
+  document.body.append(el); stack.push({el, from}); document.body.style.overflow = 'hidden'; $('.ib', el).focus({preventScroll: true}); return el;
+}
+function close(all) { do { const s = stack.pop(); if (s) { s.el.remove(); s.from?.focus?.({preventScroll: true}); } } while (all && stack.length); if (!stack.length) document.body.style.overflow = ''; else stack.at(-1).draw?.(); render(); }
+
+function addGame(r, status, extra = {}) {
+  let g = have(r);
+  if (!g) { g = {id: extra.id || uid(), appid: r.appid || '', name: r.name, dev: r.dev || '', year: r.year || '', cover: r.cover || '', status, note: '', by: '', platform: r.appid ? 'Steam' : '', hours: '', added: Date.now(), updated: 0, ...extra}; const i = S.games.findIndex(x => x.id === g.id); i < 0 ? S.games.push(g) : S.games[i] = g; changed(g); }
+  return g;
+}
+
+/* search: your Steam library answers instantly, the store fills in underneath */
+function openAdd() {
+  const el = sheet('Add a game', `<label class="f"><input id="q" type="search" placeholder="Search Steam" autocomplete="off" aria-label="Search Steam"></label><div id="res"></div>`), q = $('#q', el), res = $('#res', el);
+  let store = [], seq = 0, busy = false, err = '', timer, shown = [];
+  const row = (r, sub) => { const g = have(r), i = shown.push(r) - 1; return `<div class="r"><button class="go" data-i="${i}">${cover(r)}<span class="t"><b>${esc(r.name)}</b><span class="sub">${esc(sub)}</span></span></button><button class="ib${g ? ' on' : ''}" data-w="${i}" ${g ? 'disabled' : ''} aria-label="${g ? 'Already in your log' : 'Want to play ' + esc(r.name)}">${ic(g ? 'check' : 'mark')}</button></div>`; };
+  const ago = t => { const d = Math.floor((Date.now() / 1000 - t) / 86400); return !t ? '' : d < 1 ? ', played today' : d < 45 ? `, played ${d} ${d === 1 ? 'day' : 'days'} ago` : ', last played ' + new Date(t * 1000).toLocaleDateString('en-AU', {month: 'short', year: 'numeric'}); };
+  const mine = r => +r.mins ? hrs(r.mins) + ago(+r.last) : 'Owned, not played';
+  const draw = () => {
+    shown = []; const s = norm(q.value);
+    if (!s) {
+      const l = S.lib.filter(r => +r.mins && !have(r)).sort((a, b) => b.last - a.last || b.mins - a.mins).slice(0, 25);
+      res.innerHTML = l.length ? `<h2 class="h">Played on Steam, not logged</h2><div class="list">${l.map(r => row(r, mine(r))).join('')}</div>` : `<p class="note">${S.lib.length ? 'Everything you have played on Steam is in your log.' : 'Once Steam is connected, games you have played will be suggested here.'}</p>`;
+      return;
+    }
+    const l = S.lib.filter(r => s.split(' ').every(w => norm(r.name).includes(w))).sort((a, b) => b.mins - a.mins).slice(0, 8), st = store.filter(r => !l.some(x => +x.appid === +r.appid));
+    res.innerHTML = (l.length ? `<h2 class="h">In your library</h2><div class="list">${l.map(r => row(r, mine(r))).join('')}</div>` : '') +
+      (st.length ? `<h2 class="h">On Steam</h2><div class="list">${st.map(r => row(r, [r.dev, r.year].filter(Boolean).join(', '))).join('')}</div>` : busy ? '<p class="note">Searching Steam…</p>' : err ? `<p class="note">${esc(err)}</p>` : l.length ? '' : '<p class="note">Nothing on Steam matches that.</p>') +
+      `<h2 class="h">Not on Steam?</h2><div class="list">${row({name: q.value.trim(), hand: 1}, 'Add it by name, for PS5, Switch or anything else')}</div>`;
+  };
+  q.oninput = () => {
+    clearTimeout(timer); store = []; err = ''; const t = q.value.trim(), n = ++seq; busy = t.length > 1; draw();
+    if (busy) timer = setTimeout(async () => { try { const r = await api({q: t}); if (n !== seq) return; store = r.items || []; } catch (e) { if (n !== seq) return; err = S.url || DEMO ? 'Could not reach Steam. Check your connection and try again.' : 'Connect your Google Sheet in Set up to search Steam.'; } busy = false; draw(); }, 350);
+  };
+  res.onclick = e => { const a = e.target.closest('[data-i]'), w = e.target.closest('[data-w]'); if (w) { addGame(shown[w.dataset.w], 'want'); toast('Added to Want to play'); draw(); } else if (a) { const r = shown[a.dataset.i], g = have(r); g ? openGame(g.id) : openLog(null, null, r); } };
+  stack.at(-1).draw = draw; draw(); q.focus();
+}
+
+function openGame(id) {
+  const el = sheet('', ''), draw = () => {
+    const g = G(id); if (!g || g.deleted) return; const l = logsOf(id), m = mins(g), o = own(g);
+    $('.body', el).innerHTML = `<div class="hero">${cover(g)}<div><h2>${esc(g.name)}</h2><p>${esc([g.dev, g.year].filter(Boolean).join(', '))}</p>${m ? `<div class="big">${hrs(m)}<small>${o ? 'on Steam' : 'played'}</small></div>` : o ? '<p>In your Steam library, not played</p>' : ''}</div></div>
+      <div class="seg" role="group" aria-label="Status">${[['want', 'Want'], ['playing', 'Playing'], ['played', 'Played']].map(([k, n]) => `<button data-s="${k}" class="${g.status === k ? 'on' : ''}" aria-pressed="${g.status === k}">${n}</button>`).join('')}</div>
+      <button class="btn" data-log>${l.length ? 'Log it again' : 'Rate and review'}</button><div style="height:22px"></div>
+      ${l.map(e => `<button class="log" data-e="${esc(e.id)}"><span class="meta">${stars(e.rating)}<span>${ENDS[e.end]} ${fmt(e.date, {day: 'numeric', month: 'short', year: 'numeric'})}</span>${e.platform ? `<span>${esc(e.platform)}</span>` : ''}</span>${e.review ? `<p>${esc(e.review)}</p>` : ''}</button>`).join('')}
+      <label class="f" style="margin-top:14px"><span>Note to self</span><input id="note" value="${esc(g.note)}" placeholder="Why you want to play it, who recommended it"></label>
+      ${g.appid ? `<a class="btn sec" href="https://store.steampowered.com/app/${+g.appid}" target="_blank" rel="noopener">Open on Steam</a>` : ''}<button class="btn bad" data-del>Remove from my log</button>`;
+  };
+  stack.at(-1).draw = draw; draw();
+  el.addEventListener('change', e => { if (e.target.id === 'note') { const g = G(id); g.note = e.target.value.trim(); changed(g); } });
+  el.addEventListener('click', e => {
+    const t = e.target.closest('[data-s],[data-log],[data-e],[data-del]'); if (!t) return; const g = G(id);
+    if (t.dataset.s) { g.status = t.dataset.s; changed(g); draw(); } else if (t.dataset.e) openLog(id, t.dataset.e); else if ('log' in t.dataset) openLog(id);
+    else if (t.dataset.sure) { [g, ...S.logs.filter(l => l.game === id)].forEach(x => { x.deleted = true; changed(x); }); close(); toast('Removed'); }
+    else { t.dataset.sure = 1; t.textContent = 'Tap again to remove it and its reviews'; }
+  });
+}
+
+const WORDS = ['No rating', 'Awful', 'Bad', 'Poor', 'Not for me', 'Fine', 'Decent', 'Good', 'Great', 'Loved it', 'All-time favourite'];
+function openLog(gid, lid, fresh) {
+  const g = gid ? G(gid) : fresh, e = lid ? S.logs.find(l => l.id === lid) : null, known = gid ? mins(g) : (+fresh.mins || +own(fresh)?.mins || 0);
+  let r = e?.rating || 0, end = e?.end || 'finished';
+  const el = sheet(e ? 'Edit entry' : 'Log a game', `<div class="r" style="border:0;margin-bottom:8px"><span class="go">${cover(g)}<span class="t"><b>${esc(g.name)}</b><span class="sub">${known ? hrs(known) + (g.appid ? ' on Steam' : ' played') : esc(g.dev)}</span></span></span></div>
+    <div class="rate" id="rate" role="slider" tabindex="0" aria-label="Rating" aria-valuemin="0" aria-valuemax="5"></div><p class="rl" id="rl"></p>
+    <div class="seg" id="end">${Object.entries(ENDS).map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('')}</div>
+    <label class="f"><span>Review</span><textarea id="rev" placeholder="What stuck with you?">${esc(e?.review)}</textarea></label>
+    <div class="two"><label class="f"><span>Date</span><input id="date" type="date" max="${iso()}" value="${e?.date || iso()}"></label><label class="f"><span>Hours</span><input id="hours" type="number" inputmode="decimal" min="0" step="0.1" value="${e ? esc(e.hours) : known ? +(known / 60).toFixed(1) : ''}"></label></div>
+    <label class="f"><span>Played on</span><select id="plat">${PLATS.map(p => `<option${p === (e?.platform || g.platform || (g.appid ? 'Steam' : 'PS5')) ? ' selected' : ''}>${p}</option>`).join('')}</select></label>
+    <button class="btn" id="ok">Save</button>${e ? '<button class="btn bad" id="del">Delete this entry</button>' : ''}`);
+  const rate = $('#rate', el), dr = () => { rate.innerHTML = `<span class="stars">★★★★★<i style="width:${r * 10}%">★★★★★</i></span>`; rate.setAttribute('aria-valuenow', r / 2); rate.setAttribute('aria-valuetext', r ? `${r / 2} stars, ${WORDS[r]}` : WORDS[0]); $('#rl', el).textContent = r ? WORDS[r] : 'Tap or slide to rate'; $$('#end button', el).forEach(b => { b.classList.toggle('on', b.dataset.k === end); b.setAttribute('aria-pressed', b.dataset.k === end); }); };
+  let start = 0, down = false; const at = x => { const b = $('.stars', rate).getBoundingClientRect(); return Math.max(0, Math.min(10, Math.ceil((x - b.left) / b.width * 10))); };
+  rate.onpointerdown = v => { down = true; start = r; try { rate.setPointerCapture(v.pointerId); } catch (x) {} const n = at(v.clientX); r = n === start ? 0 : n; dr(); };
+  rate.onpointermove = v => { if (down && at(v.clientX) !== start) { start = -1; r = at(v.clientX); dr(); } };
+  rate.onpointerup = rate.onpointercancel = () => down = false;
+  rate.onkeydown = v => { const d = {ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1}[v.key]; if (d) { v.preventDefault(); r = Math.max(0, Math.min(10, r + d)); dr(); } };
+  $('#end', el).onclick = v => { const b = v.target.closest('button'); if (b) { end = b.dataset.k; dr(); } };
+  $('#ok', el).onclick = () => {
+    const status = end === 'ongoing' ? 'playing' : 'played', game = gid ? g : addGame(fresh, status), date = $('#date', el).value || iso(), hours = $('#hours', el).value === '' ? '' : Math.max(0, +$('#hours', el).value);
+    const x = e || {id: uid(), game: game.id}; Object.assign(x, {date, end, rating: r, review: $('#rev', el).value.trim(), platform: $('#plat', el).value, hours}); if (!e) S.logs.push(x);
+    if (logsOf(game.id)[0] === x) game.status = status; game.platform = x.platform; if (!own(game)) game.hours = hours; changed(game); changed(x);
+    if (fresh) { tab = 'diary'; close(true); scrollTo(0, 0); } else close(); toast('Saved');
+  };
+  if (e) $('#del', el).onclick = () => { e.deleted = true; changed(e); close(); toast('Entry deleted'); };
+  dr();
+}
+
+function openConnect() {
+  if (DEMO) return sheet('Google Sheet', `<p>In the real app, this links your phone to a Google Sheet with three tabs.</p><p><b>Quick add</b> is the one to type in. Put a game's name on a new row, or ask Claude to. The app finds it on Steam and adds it to Want to play next time you open it.</p><p><b>Games</b> and <b>Diary</b> are a full copy of your log, so it survives a lost phone.</p>`);
+  const el = sheet('Google Sheet', `<p class="note">Paste the web app address from your Sheet's Apps Script. It carries your backup, the Quick add list, Steam search and playtime. Setup steps are in the README.</p><label class="f"><span>Web app address</span><input id="u" value="${esc(S.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off"></label><button class="btn" id="ok">Connect</button>`);
+  $('#ok', el).onclick = async () => { const u = $('#u', el).value.trim(); if (u && !okUrl(u)) return toast("That isn't an Apps Script address"); S.url = u; S.last = 0; S.libAt = 0; save(); if (!u) return close(); toast('Connecting…'); toast(await sync() ? 'Connected' : 'Could not reach the Sheet'); close(); };
+}
+
+/* ================= Google Sheet + Steam (sheet-sync.gs) ================= */
+const okUrl = u => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u);
+async function api(p) {
+  if (DEMO) { await new Promise(r => setTimeout(r, 250)); return {items: p.q ? DEMO.store.filter(r => norm(r.name).includes(norm(p.q))) : []}; }
+  if (!S.url) throw new Error('nosync');
+  const r = await fetch(S.url + '?' + new URLSearchParams(p)); if (!r.ok) throw new Error(r.status); const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+}
+// Newer edit wins, row by row, so a second device or a fresh install merges instead of overwriting.
+function merge(mine, theirs) { let n = 0; (theirs || []).forEach(t => { if (!t.id) return; t.updated = +t.updated || 0; t.deleted = String(t.deleted).toLowerCase() === 'true'; const i = mine.findIndex(m => m.id === t.id); if (i < 0) { mine.push(t); n++; } else if (t.updated > (mine[i].updated || 0)) { mine[i] = t; n++; } }); return n; }
+let syncing = null;
+function sync() { if (DEMO || !S.url || !navigator.onLine) return Promise.resolve(false); return syncing ??= run().finally(() => syncing = null); }
+async function run() {
+  try {
+    const d = await api({sync: 1}); let n = merge(S.games, (d.games || []).map(g => ({...g, added: +g.added || 0}))) + merge(S.logs, (d.diary || []).map(l => ({...l, rating: +l.rating || 0}))), got = 0;
+    (d.quick || []).forEach(q => { if (S.seen.includes(q.id)) return; S.seen.push(q.id); if (have(q) || G('q-' + q.id)) return; addGame(q, ['want', 'playing', 'played'].includes(q.status) ? q.status : 'want', {id: 'q-' + q.id, note: q.note || '', by: q.by || ''}); got++; });
+    if (S.dirty) {
+      const at = Date.now(), body = JSON.stringify({games: S.games, diary: S.logs}); S.dirty = false;
+      try { const r = await fetch(S.url, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body}); if (!(await r.json()).ok) throw 0; } catch (e) { S.dirty = true; throw e; }
+    }
+    S.last = Date.now(); save(); if (Date.now() - S.libAt > 36e5 * 6) loadSteam();
+    if (got) toast(got === 1 ? 'Added 1 game from your Sheet' : `Added ${got} games from your Sheet`);
+    if ((n || got) && !stack.length) render(); return true;
+  } catch (e) { save(); return false; }
+}
+async function loadSteam(say) {
+  if (DEMO) return toast('Sample library in this preview');
+  try { const d = await api({library: 1}); if (d.games?.length) { S.lib = d.games; S.libAt = Date.now(); save(); if (!stack.length) render(); else stack.at(-1).draw?.(); if (say) toast(`Loaded ${d.games.length} games`); } else if (say) toast('Steam returned no games. Check that Game details is public'); }
+  catch (e) { if (say) toast(e.message === 'nokey' ? 'Add your Steam key to the script first' : e.message === 'nosync' ? 'Connect your Google Sheet first' : 'Could not reach Steam'); }
+}
+
+/* ================= events ================= */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab],[data-g],[data-a],[data-sort]'); if (!t) return; const d = t.dataset;
+  if (d.tab) { tab = d.tab; render(); scrollTo(0, 0); } else if (d.g) openGame(d.g); else if (d.sort) { S.sort = d.sort; save(); render(); }
+  else ({add: openAdd, close: () => close(), connect: openConnect, steam: () => loadSteam(true), view: () => { S.view = S.view === 'grid' ? 'list' : 'grid'; save(); render(); },
+    backup: () => { if (DEMO) return toast('Works in the installed app'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({games: S.games, logs: S.logs})], {type: 'application/json'})); a.download = `save-point-${iso()}.json`; a.click(); },
+    restore: () => { if (DEMO) return toast('Works in the installed app'); const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { try { const d = JSON.parse(await i.files[0].text()); if (!Array.isArray(d.games) || !Array.isArray(d.logs)) throw 0; S.games = d.games; S.logs = d.logs; changed(); render(); toast('Backup restored'); } catch (x) { toast('That file is not a Save Point backup'); } }; i.click(); }
+  })[d.a]?.();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && stack.length) close(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+addEventListener('online', () => sync());
+if (!DEMO) {
+  const m = location.hash.match(/^#sync=(.+)$/);
+  if (m) { const u = decodeURIComponent(m[1]); history.replaceState(null, '', location.pathname); if (okUrl(u) && (!S.url || S.url === u)) { S.url = u; save(); } }
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.storage?.persist?.();
+}
+render(); sync();
+</script>
+</body>
+</html>
