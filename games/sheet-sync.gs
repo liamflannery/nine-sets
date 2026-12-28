@@ -50,7 +50,7 @@ function readTab(ss, name) {
   var sh = ss.getSheetByName(name), n = sh.getLastRow() - 1, cols = TABS[name];
   if (n < 1) return [];
   return sh.getRange(2, 1, n, cols.length).getValues().filter(function (r) { return r[0]; }).map(function (r) {
-    var o = {}; cols.forEach(function (c, i) { o[c] = r[i] instanceof Date ? Utilities.formatDate(r[i], Session.getScriptTimeZone(), 'yyyy-MM-dd') : r[i]; }); return o;
+    var o = {}; cols.forEach(function (c, i) { o[c] = r[i] instanceof Date ? Utilities.formatDate(r[i], Session.getScriptTimeZone(), 'yyyy-MM-dd') : typeof r[i] === 'string' ? r[i].replace(/^'(?=[=+'])/, '') : r[i]; }); return o;
   });
 }
 function writeTab(ss, name, items) {
@@ -58,8 +58,8 @@ function writeTab(ss, name, items) {
   if (had > 0) sh.getRange(2, 1, had, cols.length).clearContent();
   if (!items.length) return;
   var range = sh.getRange(2, 1, items.length, cols.length);
-  range.setNumberFormat('@'); // plain text, so a title like "1/2" or "=x" stays as typed
-  range.setValues(items.map(function (o) { return cols.map(function (c) { return o[c] == null ? '' : String(o[c]); }); }));
+  range.setNumberFormat('@'); // plain text, so "1/2" stays as typed; the quote added below stops "=x" becoming a formula
+  range.setValues(items.map(function (o) { return cols.map(function (c) { return o[c] == null ? '' : String(o[c]).replace(/^(?=[=+'])/, "'"); }); }));
 }
 // Any row with a game name works. The first time a row is seen it gets an id and its Steam details.
 function quickAdds(ss) {
