@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc  limits the permission to this one Sheet */
 // Save Point -> Google Sheet + Steam.
 // In the "Save Point log" Sheet: Extensions > Apps Script, paste this in, then
 // Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
