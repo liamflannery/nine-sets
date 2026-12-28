@@ -253,7 +253,7 @@ function openAdd() {
     if (busy) timer = setTimeout(async () => { try { const r = await api({q: t}); if (n !== seq) return; store = r.items || []; } catch (e) { if (n !== seq) return; err = S.url || DEMO ? 'Could not reach Steam. Check your connection and try again.' : 'Connect your Google Sheet in Set up to search Steam.'; } busy = false; draw(); }, 350);
   };
   res.onclick = e => { const a = e.target.closest('[data-i]'), w = e.target.closest('[data-w]'); if (w) { addGame(shown[w.dataset.w], 'want'); toast('Added to Want to play'); draw(); } else if (a) { const r = shown[a.dataset.i], g = have(r); g ? openGame(g.id) : openLog(null, null, r); } };
-  stack.at(-1).draw = draw; draw(); q.focus();
+  stack.at(-1).draw = draw; draw(); q.focus(); freshSteam();
 }
 
 function openGame(id) {
@@ -278,16 +278,23 @@ function openGame(id) {
 
 const WORDS = ['No rating', 'Awful', 'Bad', 'Poor', 'Not for me', 'Fine', 'Decent', 'Good', 'Great', 'Loved it', 'All-time favourite'];
 function openLog(gid, lid, fresh) {
-  const g = gid ? G(gid) : fresh, e = lid ? S.logs.find(l => l.id === lid) : null, known = gid ? mins(g) : (+fresh.mins || +own(fresh)?.mins || 0);
+  const g = gid ? G(gid) : fresh, e = lid ? S.logs.find(l => l.id === lid) : null, played = () => gid ? mins(g) : +(own(fresh) || fresh).mins || 0, known = played();
+  // a new entry starts on the day Steam last saw you play, unless that session is already logged
+  const lastDay = () => { const t = +(own(g) || g).last, d = t ? iso(new Date(t * 1000)) : ''; return d && !(gid && logsOf(gid).some(l => l.date >= d)) ? d : ''; };
   let r = e?.rating || 0, end = e?.end || 'finished';
   const el = sheet(e ? 'Edit entry' : 'Log a game', `<div class="r" style="border:0;margin-bottom:8px"><span class="go">${cover(g)}<span class="t"><b>${esc(g.name)}</b><span class="sub">${known ? hrs(known) + (g.appid ? ' on Steam' : ' played') : esc(g.dev)}</span></span></span></div>
     <div class="rate" id="rate" role="slider" tabindex="0" aria-label="Rating" aria-valuemin="0" aria-valuemax="5"></div><p class="rl" id="rl"></p>
     <div class="seg" id="end">${Object.entries(ENDS).map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('')}</div>
     <label class="f"><span>Review</span><textarea id="rev" placeholder="What stuck with you?">${esc(e?.review)}</textarea></label>
-    <div class="two"><label class="f"><span>Date</span><input id="date" type="date" max="${iso()}" value="${e?.date || iso()}"></label><label class="f"><span>Hours</span><input id="hours" type="number" inputmode="decimal" min="0" step="0.1" value="${e ? esc(e.hours) : known ? +(known / 60).toFixed(1) : ''}"></label></div>
+    <div class="two"><label class="f"><span id="dl">Date</span><input id="date" type="date" max="${iso()}" value="${e?.date || iso()}"></label><label class="f"><span>Hours</span><input id="hours" type="number" inputmode="decimal" min="0" step="0.1" value="${e ? esc(e.hours) : known ? +(known / 60).toFixed(1) : ''}"></label></div>
     <label class="f"><span>Played on</span><select id="plat">${PLATS.map(p => `<option${p === (e?.platform || g.platform || (g.appid ? 'Steam' : 'PS5')) ? ' selected' : ''}>${p}</option>`).join('')}</select></label>
     <button class="btn" id="ok">Save</button>${e ? '<button class="btn bad" id="del">Delete this entry</button>' : ''}`);
   const rate = $('#rate', el), dr = () => { rate.innerHTML = `<span class="stars">★★★★★<i style="width:${r * 10}%">★★★★★</i></span>`; rate.setAttribute('aria-valuenow', r / 2); rate.setAttribute('aria-valuetext', r ? `${r / 2} stars, ${WORDS[r]}` : WORDS[0]); $('#rl', el).textContent = r ? WORDS[r] : 'Tap or slide to rate'; $$('#end button', el).forEach(b => { b.classList.toggle('on', b.dataset.k === end); b.setAttribute('aria-pressed', b.dataset.k === end); }); };
+  if (!e) { // fills in from Steam, and again if fresher playtime arrives, but never over something you typed
+    const date = $('#date', el), hours = $('#hours', el), mine = new Set(); date.oninput = () => { mine.add(date); $('#dl', el).textContent = 'Date'; }; hours.oninput = () => mine.add(hours);
+    const fill = () => { const d = lastDay(), m = played(); if (!mine.has(date)) { date.value = d || iso(); $('#dl', el).textContent = d ? 'Last played' : 'Date'; } if (!mine.has(hours) && m) hours.value = +(m / 60).toFixed(1); };
+    stack.at(-1).draw = fill; fill(); freshSteam();
+  }
   let start = 0, down = false; const at = x => { const b = $('.stars', rate).getBoundingClientRect(); return Math.max(0, Math.min(10, Math.ceil((x - b.left) / b.width * 10))); };
   rate.onpointerdown = v => { down = true; start = r; try { rate.setPointerCapture(v.pointerId); } catch (x) {} const n = at(v.clientX); r = n === start ? 0 : n; dr(); };
   rate.onpointermove = v => { if (down && at(v.clientX) !== start) { start = -1; r = at(v.clientX); dr(); } };
@@ -334,6 +341,7 @@ async function run() {
     if ((n || got) && !stack.length) render(); return true;
   } catch (e) { save(); return false; }
 }
+const freshSteam = () => { if (!DEMO && S.url && navigator.onLine && Date.now() - S.libAt > 6e5) loadSteam(); };
 async function loadSteam(say) {
   if (DEMO) return toast('Sample library in this preview');
   try { const d = await api({library: 1}); if (d.games?.length) { S.lib = d.games; S.libAt = Date.now(); save(); if (!stack.length) render(); else stack.at(-1).draw?.(); if (say) toast(`Loaded ${d.games.length} games`); } else if (say) toast('Steam returned no games. Check that Game details is public'); }
