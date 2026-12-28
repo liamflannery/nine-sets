@@ -21,6 +21,10 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 input,select,textarea{font:inherit;color:var(--ink);background:var(--chip);border:1px solid transparent;border-radius:12px;padding:12px 14px;width:100%}
+/* iPhone draws its own date box, wider and taller than the rest, unless its styling is switched off */
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:0}
+#date,#hours{height:50px;padding-block:0;line-height:48px}
 textarea{resize:vertical;min-height:120px;line-height:1.5}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
 ::placeholder{color:var(--ink3)}
