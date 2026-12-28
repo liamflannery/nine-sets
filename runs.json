@@ -1,12 +1,6 @@
 {
- "updated": "2026-12-23T07:31+11:00",
+ "updated": "2026-12-29T07:16+11:00",
  "runs": [
-  {
-   "date": "2026-12-13",
-   "name": "Easy 40 min (after Lower)",
-   "notes": "Sunday, straight after Lower. Easy 40 min total, HR under 150. Cut it short if legs are cooked.",
-   "done": false
-  },
   {
    "date": "2026-12-15",
    "name": "Easy 40 min",
@@ -29,6 +23,18 @@
    "date": "2026-12-24",
    "name": "Easy 40 min",
    "notes": "Thu 24 Dec (Christmas Eve) 7:30am. Easy 40 min total, HR under 150.",
+   "done": false
+  },
+  {
+   "date": "2026-12-29",
+   "name": "Easy 40 min",
+   "notes": "Tue 29 Dec 7:30am. First run since 8 Dec: keep it easy, 40 min total, HR under 150.",
+   "done": false
+  },
+  {
+   "date": "2026-12-31",
+   "name": "Easy 40 min",
+   "notes": "Thu 31 Dec (New Year's Eve) 7:30am, proposed. Easy 40 min total, HR under 150.",
    "done": false
   }
  ]
