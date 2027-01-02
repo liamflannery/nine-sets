@@ -10,5 +10,41 @@
   },
   "tmId": "2026-12-28",
   "week": 6,
-  "tmNote": "Week 6 (from 28 Dec), set 27 Dec: bench holds 75 (72.5x2 on 95%); pull-up 85 (bodyweight x4 on 95% at TM 82.5, so top set is now about bodyweight + 1 kg); hack holds 95 (Sun 27 Dec was leg press on other machines, discounted, so the app's 102.5 is overridden)."
+  "tmNote": "Week 6 (from 28 Dec), set 27 Dec: bench holds 75 (72.5x2 on 95%); pull-up 85 (bodyweight x4 on 95% at TM 82.5, so top set is now about bodyweight + 1 kg); hack holds 95 (Sun 27 Dec was leg press on other machines, discounted, so the app's 102.5 is overridden).",
+  "acc": {
+    "yraise": {
+      "w": 5,
+      "reps": 12
+    },
+    "csrow": {
+      "w": 42.5,
+      "reps": 10
+    },
+    "pulldown": {
+      "w": 22.5,
+      "reps": 10
+    },
+    "pushdown": {
+      "w": 17.5,
+      "reps": 12
+    },
+    "hammercurl": {
+      "w": 39,
+      "reps": 10
+    },
+    "sacrow": {
+      "w": 20,
+      "reps": 10
+    },
+    "cablecurl": {
+      "w": 32,
+      "reps": 12
+    },
+    "hamcurl": {
+      "w": 48.5,
+      "reps": 10
+    }
+  },
+  "accDate": "2027-01-02",
+  "accNote": "Accessory targets for usual-gym weights, replacing sessions logged on other gyms' machines (27, 28 and 30 Dec). Each applies until that exercise is next logged on or after accDate, then the app progresses it: +1 rep a set up to the top of the range, then +2.5 kg. At the weekly check-in, review accessories too; to set some, replace acc and change accDate."
 }

@@ -414,7 +414,7 @@ function currentBw(){
   const v = c.filter(x => x.kg > 0).sort((a,b) => String(b.date).localeCompare(String(a.date)));
   return v[0] || {kg:80, date:null};
 }
-const APP_VERSION = '2026-12-27a';
+const APP_VERSION = '2027-01-02a';
 /* Reload when a newer version is published (checked on open and whenever the app comes back to the front). App data lives in localStorage, so a reload is safe. */
 async function checkUpdate(){
   try { const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return; const v = (await r.json()).v;
@@ -433,6 +433,7 @@ function applyCoachTms(why){
 async function loadCoach(){
   try { const r = await fetch('coach.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return; const c = await r.json(); if (JSON.stringify(c) !== JSON.stringify(S.coach)) { S.coach = c;
     if (c.tm && c.tmId && S.coachTmId !== c.tmId && (!c.week || c.week <= S.week)) { applyCoachTms('coach ' + c.tmId); S.coachTmId = c.tmId; }
+    if (c.accDate && S.coachAccDate !== c.accDate) { for (const d in S.workouts) if (!S.workouts[d].entries.some(e => e.sets.some(x => x.done))) delete S.workouts[d]; S.coachAccDate = c.accDate; }
     save(); render(); } } catch(e){}
 }
 function assistNote(load){
@@ -498,15 +499,23 @@ function buildWorkout(dayIdx){
   day.acc.forEach(ac => entries.push(accEntry(ac.ex, ac.sets, ac.reps, 4)));
   return {variant:S.variant, dayIdx, week:S.week, deload:S.deload, started:new Date().toISOString(), entries, id:'w'+Date.now().toString(36)};
 }
+/* coach.json "acc": {exKey:{w, reps}} with "accDate" sets an accessory's next target. Used until that exercise is logged on or after accDate. */
+function coachAcc(ex){
+  const c = S.coach, t = c && c.acc && c.accDate && c.acc[ex]; if (!t || !(+t.w > 0) || !(+t.reps > 0)) return null;
+  return S.history.some(h => h.date >= c.accDate && h.entries.some(e => e.ex === ex && e.sets.some(s => s.done))) ? null : t;
+}
 function accEntry(ex, n, range, tier){
+  const set = coachAcc(ex);
+  if (set) return {tier, ex, range, timer:true, expanded:false, bumped:0, sets:Array.from({length:n}, () => ({w:+set.w, target:+set.reps, reps:'', amrap:false, done:false}))};
   const last = lastSetsFor(ex); const sets = [];
   // Double progression: once every set last time reached the top of the rep range, add a step
   // (2.5 kg by default) and drop back to the bottom of the range. Bodyweight moves with no added load just repeat.
+  // Otherwise keep the weight and aim for one more rep than last time on each set, up to the top of the range.
   const top = topOfRange(range), bot = bottomOfRange(range), info = S.ex[ex] || {};
   const bump = !!(last && top && bot && last.length >= n && last.every(s => +s.reps >= top) && !(info.bw && !(+last[0].w > 0)));
   const step = +S.settings.round || 2.5;
   for (let i = 0; i < n; i++){ const ls = last && (last[i] || last[last.length-1]);
-    sets.push({w: ls ? (bump && ls.w !== '' ? Math.round((+ls.w + step)*100)/100 : ls.w) : '', target: ls ? (bump ? bot : ls.reps) : bot, reps:'', amrap:false, done:false}); }
+    sets.push({w: ls ? (bump && ls.w !== '' ? Math.round((+ls.w + step)*100)/100 : ls.w) : '', target: ls ? (bump ? bot : top ? Math.min(top, +ls.reps + 1) : ls.reps) : bot, reps:'', amrap:false, done:false}); }
   return {tier, ex, range, timer:true, expanded:false, sets, bumped: bump ? step : 0};
 }
 function getWorkout(dayIdx){ let w = S.workouts[dayIdx]; if (!w || w.variant !== S.variant){ w = S.workouts[dayIdx] = buildWorkout(dayIdx); save(); } return w; }
